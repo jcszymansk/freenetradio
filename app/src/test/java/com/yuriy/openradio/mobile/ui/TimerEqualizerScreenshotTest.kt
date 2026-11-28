@@ -27,6 +27,7 @@ import com.github.jcszymansk.console.design.ConsoleTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.yuriy.openradio.mobile.view.settings.EqualizerScreen
 import com.yuriy.openradio.mobile.view.settings.SettingsTags
+import com.yuriy.openradio.mobile.view.settings.SleepTimerScreen
 import com.yuriy.openradio.shared.presenter.eq.EqualizerScreenState
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +61,45 @@ class TimerEqualizerScreenshotTest(private val mTheme: String, private val mDark
     fun equalizerNotAvailable() {
         render { EqualizerScreen(EqualizerScreenState.Unavailable, SettingsFixtures.noActions) }
         save("equalizer_not_available")
+    }
+
+    @Test
+    fun sleepTimerOff() {
+        render {
+            SleepTimerScreen(
+                enabled = false,
+                date = TimerEqualizerFixtures.DATE,
+                time = TimerEqualizerFixtures.TIME_24,
+                actions = SettingsFixtures.noActions,
+            )
+        }
+        save("sleep_timer_off")
+    }
+
+    @Test
+    fun sleepTimerOnWithTheTwentyFourHourClock() {
+        render {
+            SleepTimerScreen(
+                enabled = true,
+                date = TimerEqualizerFixtures.DATE,
+                time = TimerEqualizerFixtures.TIME_24,
+                actions = SettingsFixtures.noActions,
+            )
+        }
+        save("sleep_timer_24h")
+    }
+
+    @Test
+    fun sleepTimerOnWithTheTwelveHourClock() {
+        render {
+            SleepTimerScreen(
+                enabled = true,
+                date = TimerEqualizerFixtures.DATE,
+                time = TimerEqualizerFixtures.TIME_12,
+                actions = SettingsFixtures.noActions,
+            )
+        }
+        save("sleep_timer_12h")
     }
 
     /** Sets [content] on a held clock and advances one frame, so the capture is a fixed frame. */

@@ -48,4 +48,16 @@ internal object TimerEqualizerFixtures {
             EqualizerBand(14_000_000, 500),
         ),
     )
+
+    /**
+     * The sleep timer's date in British English, as the platform formats it: a short weekday, the
+     * day, a comma and a short month.
+     */
+    const val DATE: String = "Thu, 12 Nov"
+
+    /** 15:00 on the 24-hour clock. */
+    const val TIME_24: String = "15:00"
+
+    /** 15:00 on the 12-hour clock, with the narrow no-break space the platform puts before `PM`. */
+    const val TIME_12: String = "3:00\u202FPM"
 }

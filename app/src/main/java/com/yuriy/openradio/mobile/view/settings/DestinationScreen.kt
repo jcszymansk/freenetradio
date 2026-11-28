@@ -24,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -71,7 +72,12 @@ internal fun DestinationScreen(destination: Destination, models: SettingsModels,
 
         Destination.About -> AboutScreen(models.about, actions)
 
-        Destination.SleepTimer -> Unit
+        Destination.SleepTimer -> {
+            val state by models.sleepTimer.state.collectAsState()
+            val context = LocalContext.current
+            val texts = remember(context) { TimerTexts(context) }
+            SleepTimerScreen(state.enabled, texts.date(state.time), texts.time(state.time), actions)
+        }
 
         Destination.Equalizer -> {
             val state by models.equalizer.state.collectAsState()

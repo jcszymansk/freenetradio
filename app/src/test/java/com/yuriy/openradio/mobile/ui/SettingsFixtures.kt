@@ -142,5 +142,11 @@ internal object SettingsFixtures {
         override fun onCreateReport() = Unit
         override fun onOpenLink(url: String) = Unit
         override fun onChoosePreset(index: Int) = Unit
+        override fun onSleepTimer(on: Boolean) = Unit
+        override fun onOpenDatePicker() = Unit
+        override fun onOpenTimePicker() = Unit
+        override fun onDateSet(year: Int, month: Int, day: Int) = Unit
+        override fun onTimeSet(hourOfDay: Int, minute: Int) = Unit
+        override fun onPickerClosed() = Unit
     }
 }

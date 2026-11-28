@@ -122,6 +122,18 @@ internal class SettingsPlatform(
 
     override fun onChoosePreset(index: Int) = mModels.equalizer.choose(index)
 
+    override fun onSleepTimer(on: Boolean) = mModels.sleepTimer.setEnabled(on)
+
+    override fun onOpenDatePicker() = mModels.sleepTimer.openDatePicker()
+
+    override fun onOpenTimePicker() = mModels.sleepTimer.openTimePicker()
+
+    override fun onDateSet(year: Int, month: Int, day: Int) = mModels.sleepTimer.setDate(year, month, day)
+
+    override fun onTimeSet(hourOfDay: Int, minute: Int) = mModels.sleepTimer.setTime(hourOfDay, minute)
+
+    override fun onPickerClosed() = mModels.sleepTimer.pickerClosed()
+
     override fun onRequestBluetoothPermission() {
         mModels.settings.bluetoothRequestStarted()
         mBluetoothLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
