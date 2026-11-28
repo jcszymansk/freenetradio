@@ -137,6 +137,18 @@ internal class SettingsView(private val mCompose: ComposeTestRule) {
         mCompose.waitUntil(TIMEOUT_MILLIS) { !isShown(tag) }
     }
 
+    /** Opens the sleep timer from the top bar's overflow menu. */
+    fun openSleepTimerFromOverflow() {
+        openOverflowItem(OverflowItem.SLEEP_TIMER)
+        await(SettingsTags.SLEEP_TIMER_SCREEN)
+    }
+
+    /** Opens the equaliser from the top bar's overflow menu. */
+    fun openEqualizerFromOverflow() {
+        openOverflowItem(OverflowItem.EQUALIZER)
+        await(SettingsTags.EQUALIZER_SCREEN)
+    }
+
     /**
      * Scrolls the node tagged [tag] into view when the screen it sits on scrolls. A screen that
      * fits without scrolling has no scrollable ancestor, and `performScrollTo` would fail on it.
