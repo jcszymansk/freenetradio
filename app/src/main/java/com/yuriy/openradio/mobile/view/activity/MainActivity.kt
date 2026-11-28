@@ -62,10 +62,8 @@ import com.yuriy.openradio.shared.utils.AppLogger
 import com.yuriy.openradio.shared.utils.UiUtils
 import com.yuriy.openradio.shared.view.dialog.AddStationDialog
 import com.yuriy.openradio.shared.view.dialog.BaseDialogFragment
-import com.yuriy.openradio.shared.view.dialog.EqualizerDialog
 import com.yuriy.openradio.shared.view.dialog.RSSettingsDialog
 import com.yuriy.openradio.shared.view.dialog.SearchDialog
-import com.yuriy.openradio.shared.view.dialog.SleepTimerDialog
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -77,9 +75,9 @@ import kotlinx.coroutines.launch
  *
  * The main screen. It renders the top of the settings screen stack when there is one, otherwise
  * [NowPlayingScreen] while the model says a player screen is open, otherwise [MainScreen]; system
- * back pops the stack before the model's own back. It launches the dialogs and platform actions
- * their controls ask for, and starts and stops the model with its own lifecycle; the model and the
- * stack keep the tabs, stacks and open screens across a recreation.
+ * back pops the stack before the model's own back. It launches the remaining dialogs and the
+ * platform actions their controls ask for, and starts and stops the model with its own lifecycle;
+ * the model and the stack keep the tabs, stacks and open screens across a recreation.
  */
 class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySettingDependency,
     SleepTimerModelDependency, SettingsModelsDependency, FileStoreManagerDependency,
@@ -209,8 +207,8 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
     override fun onOverflow(item: OverflowItem) {
         when (item) {
             OverflowItem.SETTINGS -> mSettings.settings.open()
-            OverflowItem.SLEEP_TIMER -> showDialog(SleepTimerDialog::class.java.name, SleepTimerDialog.DIALOG_TAG)
-            OverflowItem.EQUALIZER -> showDialog(EqualizerDialog::class.java.name, EqualizerDialog.DIALOG_TAG)
+            OverflowItem.SLEEP_TIMER -> mSettings.sleepTimer.open()
+            OverflowItem.EQUALIZER -> mSettings.equalizer.open()
             OverflowItem.ABOUT -> mSettings.settings.openAbout()
         }
     }
@@ -248,8 +246,8 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
             PlayerMenuItem.STATION_DETAILS -> mModel.openStationDetails()
             PlayerMenuItem.COPY_STREAM_URL -> mPlayerPlatform.copyStreamUrl(nowPlaying.streamUrl)
             PlayerMenuItem.SHARE_STREAM_URL -> mPlayerPlatform.shareStreamUrl(nowPlaying.name, nowPlaying.streamUrl)
-            PlayerMenuItem.SLEEP_TIMER -> showDialog(SleepTimerDialog::class.java.name, SleepTimerDialog.DIALOG_TAG)
-            PlayerMenuItem.EQUALIZER -> showDialog(EqualizerDialog::class.java.name, EqualizerDialog.DIALOG_TAG)
+            PlayerMenuItem.SLEEP_TIMER -> mSettings.sleepTimer.open()
+            PlayerMenuItem.EQUALIZER -> mSettings.equalizer.open()
         }
     }
 

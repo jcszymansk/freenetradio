@@ -66,9 +66,6 @@ import com.yuriy.openradio.shared.view.dialog.BaseAddEditStationDialog
 import com.yuriy.openradio.shared.view.dialog.EditStationDialog
 import com.yuriy.openradio.shared.view.dialog.EditStationPresenter
 import com.yuriy.openradio.shared.view.dialog.EditStationPresenterImpl
-import com.yuriy.openradio.shared.view.dialog.EqualizerDialog
-import com.yuriy.openradio.shared.view.dialog.EqualizerPresenter
-import com.yuriy.openradio.shared.view.dialog.EqualizerPresenterImpl
 import com.yuriy.openradio.shared.view.dialog.RemoveStationDialog
 import com.yuriy.openradio.shared.view.dialog.RemoveStationDialogPresenter
 import com.yuriy.openradio.shared.view.dialog.RemoveStationDialogPresenterImpl
@@ -86,7 +83,6 @@ object DependencyRegistryCommonUi :
     private const val MAIN_SCREEN_CLIENT = "MainScreen"
 
     private lateinit var sEditStationPresenter: EditStationPresenter
-    private lateinit var sEqualizerPresenter: EqualizerPresenter
     private lateinit var sRemoveStationDialogPresenter: RemoveStationDialogPresenter
     private lateinit var sAddEditStationDialogPresenter: AddEditStationDialogPresenter
     private lateinit var sStorageManagerLayer: StorageManagerLayer
@@ -153,7 +149,6 @@ object DependencyRegistryCommonUi :
             sFavoritesStorage,
             sDeviceLocalsStorage
         )
-        sEqualizerPresenter = EqualizerPresenterImpl(sEqualizerLayer)
         sRemoveStationDialogPresenter = RemoveStationDialogPresenterImpl(
             context,
             sRadioStationManagerLayer
@@ -291,10 +286,6 @@ object DependencyRegistryCommonUi :
 
     fun inject(dependency: EditStationDialog) {
         dependency.configureWith(sEditStationPresenter)
-    }
-
-    fun inject(dependency: EqualizerDialog) {
-        dependency.configureWith(sEqualizerPresenter)
     }
 
     fun inject(dependency: RemoveStationDialog) {

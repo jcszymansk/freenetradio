@@ -21,19 +21,15 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
-import android.widget.ToggleButton
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import com.yuriy.openradio.shared.view.dialog.AddStationDialog
 import com.yuriy.openradio.shared.view.dialog.EditStationDialog
-import com.yuriy.openradio.shared.view.dialog.EqualizerDialog
 import com.yuriy.openradio.shared.view.dialog.RSSettingsDialog
 import com.yuriy.openradio.shared.view.dialog.RemoveStationDialog
 import com.yuriy.openradio.shared.view.dialog.SearchDialog
-import com.yuriy.openradio.shared.view.dialog.SleepTimerDialog
 
 fun View?.visible() {
     this?.visibility = View.VISIBLE
@@ -43,19 +39,11 @@ fun View?.invisible() {
     this?.visibility = View.INVISIBLE
 }
 
-fun View?.gone() {
-    this?.visibility = View.GONE
-}
-
 fun View.findTextView(id: Int): TextView {
     return findViewById(id)
 }
 
 fun View.findButton(id: Int): Button {
-    return findViewById(id)
-}
-
-fun View.findToggleButton(id: Int): ToggleButton {
     return findViewById(id)
 }
 
@@ -75,10 +63,6 @@ fun View.findEditText(id: Int): EditText {
     return findViewById(id)
 }
 
-fun View.findSpinner(id: Int): Spinner {
-    return findViewById(id)
-}
-
 object UiUtils {
 
     /**
@@ -90,11 +74,9 @@ object UiUtils {
     fun clearDialogs(manager: FragmentManager, transaction: FragmentTransaction) {
         removeFragment(transaction, manager.findFragmentByTag(AddStationDialog.DIALOG_TAG))
         removeFragment(transaction, manager.findFragmentByTag(EditStationDialog.DIALOG_TAG))
-        removeFragment(transaction, manager.findFragmentByTag(EqualizerDialog.DIALOG_TAG))
         removeFragment(transaction, manager.findFragmentByTag(RemoveStationDialog.DIALOG_TAG))
         removeFragment(transaction, manager.findFragmentByTag(RSSettingsDialog.DIALOG_TAG))
         removeFragment(transaction, manager.findFragmentByTag(SearchDialog.DIALOG_TAG))
-        removeFragment(transaction, manager.findFragmentByTag(SleepTimerDialog.DIALOG_TAG))
         try {
             transaction.commitNow()
         } catch (exception: IllegalStateException) {

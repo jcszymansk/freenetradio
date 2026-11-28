@@ -21,8 +21,7 @@ import com.yuriy.openradio.mobile.R
 import com.yuriy.openradio.shared.R as SharedR
 
 /**
- * The top bar's overflow menu, in screen order. Settings and About open their screens;
- * the sleep timer and the equalizer still open their dialogs until build B moves them.
+ * The top bar's overflow menu, in screen order. Each item opens its screen.
  */
 enum class OverflowItem(@StringRes val labelRes: Int) {
     SETTINGS(R.string.main_menu_settings),
