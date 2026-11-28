@@ -77,6 +77,7 @@ internal fun DestinationScreen(destination: Destination, models: SettingsModels,
             val context = LocalContext.current
             val texts = remember(context) { TimerTexts(context) }
             SleepTimerScreen(state.enabled, texts.date(state.time), texts.time(state.time), actions)
+            TimerPickers(state.picker, state.time, actions)
         }
 
         Destination.Equalizer -> {
