@@ -19,8 +19,8 @@ package com.yuriy.openradio.shared.presenter.screen
 /**
  * A screen shown over the main screen and Now playing and held by [ScreenStack].
  *
- * These are the settings screens and the equalizer; later builds add the station form and
- * search.
+ * These are the settings screens, the sleep timer and the equalizer; later builds add the station
+ * form and search.
  */
 sealed interface Destination {
 
@@ -44,6 +44,9 @@ sealed interface Destination {
 
     /** The version and the project links. */
     data object About : Destination
+
+    /** The sleep timer: its switch, and the date and time the app stops at. */
+    data object SleepTimer : Destination
 
     /** The equaliser presets and the level of each band. */
     data object Equalizer : Destination
