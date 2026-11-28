@@ -30,8 +30,11 @@ import com.yuriy.openradio.mobile.view.main.PlayerMenuItem
 import com.yuriy.openradio.mobile.view.settings.SettingsTags
 import com.yuriy.openradio.shared.dependencies.DependencyRegistryCommon
 import com.yuriy.openradio.shared.dependencies.SleepTimerModelDependency
+import com.yuriy.openradio.shared.model.eq.EqualizerState
 import com.yuriy.openradio.shared.model.storage.AppPreferencesManager
+import com.yuriy.openradio.shared.model.storage.EqualizerStorage
 import com.yuriy.openradio.shared.model.timer.SleepTimerModel
+import com.yuriy.openradio.shared.model.translation.EqualizerJsonStateSerializer
 import com.yuriy.openradio.shared.presenter.screen.Destination
 import com.yuriy.openradio.shared.presenter.timer.TimerPicker
 import com.yuriy.openradio.shared.service.LocalAudioFixture
@@ -45,12 +48,14 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.lang.ref.WeakReference
 import java.util.Calendar
 import java.util.Date
 
 /**
  * The sleep timer and equaliser screens on an offline, cleared device: opening them from both
- * overflows, arming and disarming the timer by leaving, and rotations.
+ * overflows, arming and disarming the timer by leaving, rotations, and the equaliser with and
+ * without a stored state, which the test stores itself because the profile empties it.
  */
 @UnstableApi
 @RunWith(AndroidJUnit4::class)
@@ -65,6 +70,8 @@ class SleepTimerEqualizerJourneyTest {
     private lateinit var mContext: Context
     private lateinit var mProfile: JourneyProfile
     private lateinit var mTimer: SleepTimerModel
+    private lateinit var mEqualizerStorage: EqualizerStorage
+    private var mFoundEqualizerState = ""
 
     @Before
     fun setUp() {
@@ -72,12 +79,15 @@ class SleepTimerEqualizerJourneyTest {
         mProfile = JourneyProfile(mContext)
         mProfile.start()
         mTimer = registrySleepTimer()
+        mEqualizerStorage = EqualizerStorage(WeakReference(mContext))
+        mFoundEqualizerState = mEqualizerStorage.loadEqualizerState()
     }
 
-    /** Leaves no timer armed. */
+    /** Leaves no timer armed and the equaliser state as this test found it. */
     @After
     fun tearDown() {
         onMainThread { mTimer.setEnabled(false) }
+        mEqualizerStorage.saveEqualizerState(mFoundEqualizerState)
         mProfile.finish()
     }
 
@@ -234,6 +244,38 @@ class SleepTimerEqualizerJourneyTest {
         }
     }
 
+    @Test
+    fun withoutAnEqualizerStateTheScreenSaysItIsNotAvailable() {
+        mEqualizerStorage.saveEqualizerState("")
+
+        launch { _, settings ->
+            settings.openEqualizerFromOverflow()
+            settings.await(SettingsTags.EQUALIZER_NOT_AVAILABLE)
+            assertFalse(settings.isShown(SettingsTags.CHOICE_LIST))
+
+            settings.back(MainScreenTags.TABS)
+        }
+    }
+
+    @Test
+    fun withAnEqualizerStateTheScreenShowsThePresetsAndTheBands() {
+        mEqualizerStorage.saveEqualizerState(EqualizerJsonStateSerializer().serialize(journeyEqualizerState()))
+
+        launch { _, settings ->
+            settings.openEqualizerFromOverflow()
+            assertTrue(settings.isChosen(SettingsTags.presetKey(1)))
+            assertFalse(settings.isChosen(SettingsTags.presetKey(0)))
+
+            settings.scrollChoiceListTo(SettingsTags.EQUALIZER_BANDS)
+            settings.assertTableShows(SettingsTags.EQUALIZER_BANDS, "60 HZ")
+            settings.assertTableShows(SettingsTags.EQUALIZER_BANDS, "+3.0 dB")
+            settings.assertTableShows(SettingsTags.EQUALIZER_BANDS, "14000 HZ")
+            settings.assertTableShows(SettingsTags.EQUALIZER_BANDS, "-1.5 dB")
+
+            settings.back(MainScreenTags.TABS)
+        }
+    }
+
     private fun launch(case: (ActivityScenario<MainActivity>, SettingsView) -> Unit) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             MainScreenView(mCompose).awaitTabs(mProfile.cleanInstallTabs())
@@ -253,6 +295,16 @@ class SleepTimerEqualizerJourneyTest {
             }
         })
         return found
+    }
+
+    /** Three presets with the second selected and two bands, one above and one below zero. */
+    private fun journeyEqualizerState(): EqualizerState = EqualizerState().apply {
+        presets = listOf("Normal", "Jazz", "Rock")
+        currentPreset = 1
+        numOfBands = 2
+        centerFrequencies = intArrayOf(60_000, 14_000_000)
+        bandLevels = shortArrayOf(300, -150)
+        bandLevelRange = shortArrayOf(-1500, 1500)
     }
 
     private companion object {

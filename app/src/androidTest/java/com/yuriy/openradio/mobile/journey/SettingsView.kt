@@ -23,6 +23,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -147,6 +148,24 @@ internal class SettingsView(private val mCompose: ComposeTestRule) {
     fun openEqualizerFromOverflow() {
         openOverflowItem(OverflowItem.EQUALIZER)
         await(SettingsTags.EQUALIZER_SCREEN)
+    }
+
+    /** Scrolls the choice list until the node tagged [tag], a list item or its footer, is composed. */
+    fun scrollChoiceListTo(tag: String) {
+        mCompose.onNodeWithTag(SettingsTags.CHOICE_LIST).performScrollToNode(hasTestTag(tag))
+    }
+
+    /**
+     * Asserts that the table tagged [tableTag] shows [text] in one of its cells. A table's column
+     * does not merge its cells' texts, so they are looked for among its descendants.
+     */
+    fun assertTableShows(tableTag: String, text: String) {
+        val found = mCompose
+            .onAllNodes(hasText(text) and hasAnyAncestor(hasTestTag(tableTag)), useUnmergedTree = true)
+            .fetchSemanticsNodes(atLeastOneRootRequired = false)
+        if (found.isEmpty()) {
+            throw AssertionError("$tableTag does not show '$text'")
+        }
     }
 
     /**
