@@ -141,5 +141,6 @@ internal object SettingsFixtures {
         override fun onEditUserAgent(text: String) = Unit
         override fun onCreateReport() = Unit
         override fun onOpenLink(url: String) = Unit
+        override fun onChoosePreset(index: Int) = Unit
     }
 }

@@ -92,6 +92,7 @@
     <string name="settings_user_agent_custom">Custom user agent</string>
     <string name="settings_diagnostics_title">Diagnostic report</string>
     <string name="settings_diagnostics_create">Create report</string>
+    <string name="eq_bands">Bands</string>
     <string name="about_key_version">Version</string>
     <string name="about_key_media3">Media3</string>
     <string name="about_key_project">Project</string>

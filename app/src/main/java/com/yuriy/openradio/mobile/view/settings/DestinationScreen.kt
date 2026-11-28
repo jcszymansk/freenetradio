@@ -70,6 +70,11 @@ internal fun DestinationScreen(destination: Destination, models: SettingsModels,
         }
 
         Destination.About -> AboutScreen(models.about, actions)
+
+        Destination.Equalizer -> {
+            val state by models.equalizer.state.collectAsState()
+            EqualizerScreen(state, actions)
+        }
     }
 }
 

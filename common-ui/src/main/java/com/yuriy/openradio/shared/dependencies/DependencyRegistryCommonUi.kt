@@ -36,6 +36,7 @@ import com.yuriy.openradio.shared.model.storage.NetworkSettingsStorage
 import com.yuriy.openradio.shared.model.storage.StorageManagerLayer
 import com.yuriy.openradio.shared.model.storage.StorageManagerLayerImpl
 import com.yuriy.openradio.shared.permission.PermissionChecker
+import com.yuriy.openradio.shared.presenter.eq.EqualizerModel
 import com.yuriy.openradio.shared.presenter.main.CountrySetting
 import com.yuriy.openradio.shared.presenter.main.CountrySettingImpl
 import com.yuriy.openradio.shared.presenter.main.FavoriteLookup
@@ -198,7 +199,8 @@ object DependencyRegistryCommonUi :
             transfers = StationTransferModel(
                 StationFilesImpl(context, sFileStoraManager), notices, uiScope
             ),
-            about = aboutRows(version, MediaLibraryInfo.VERSION)
+            about = aboutRows(version, MediaLibraryInfo.VERSION),
+            equalizer = EqualizerModel(sEqualizerLayer, screens),
         )
         // Closing the app (the notification's close action, the sleep timer) must not leave a
         // settings screen to open on next time, as it leaves no tab drilled down.

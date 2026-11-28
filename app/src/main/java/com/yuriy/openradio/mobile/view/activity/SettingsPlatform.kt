@@ -120,6 +120,8 @@ internal class SettingsPlatform(
     override fun onOpenLink(url: String) =
         IntentUtils.startActivitySafe(mActivity, IntentUtils.makeUrlBrowsableIntent(url))
 
+    override fun onChoosePreset(index: Int) = mModels.equalizer.choose(index)
+
     override fun onRequestBluetoothPermission() {
         mModels.settings.bluetoothRequestStarted()
         mBluetoothLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)

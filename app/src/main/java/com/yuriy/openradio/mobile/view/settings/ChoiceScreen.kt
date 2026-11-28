@@ -73,8 +73,8 @@ internal fun firstShown(rows: List<ChoiceRow>): Int = rows.indexOfFirst { it.sel
 /**
  * The choice sub-screen (REQ-006): a back arrow and the setting's name, then one row per option
  * separated by hairlines with the selected label in accent. It opens at the selected row;
- * [footer] goes below the list (Source's "Restart to apply"). Build B reuses it for the
- * equaliser presets.
+ * [footer] goes below the list (Source's "Restart to apply", the equaliser's bands). [screenTag]
+ * tags the whole screen, so a screen built on this one can be told apart.
  */
 @Composable
 internal fun ChoiceScreen(
@@ -83,9 +83,10 @@ internal fun ChoiceScreen(
     onChoose: (Int) -> Unit,
     onBack: () -> Unit,
     footer: (@Composable () -> Unit)? = null,
+    screenTag: String = SettingsTags.CHOICE_SCREEN,
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = firstShown(rows))
-    SettingsFrame(SettingsTags.CHOICE_SCREEN) {
+    SettingsFrame(screenTag) {
         SubScreenBar(title, onBack)
         LazyColumn(
             Modifier.weight(1f).testTag(SettingsTags.CHOICE_LIST),

@@ -80,6 +80,8 @@ interface SettingsActions {
     fun onCreateReport()
 
     fun onOpenLink(url: String)
+
+    fun onChoosePreset(index: Int)
 }
 
 /**
