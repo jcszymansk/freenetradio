@@ -69,6 +69,8 @@ internal object MainScreenFixtures {
     val states: Map<String, MainScreenState> = mapOf(
         "popular_playing" to state(Tab.POPULAR, ListContent.Loaded(reference), miniPlayer = playing, playingId = "ar"),
         "popular_paused" to state(Tab.POPULAR, ListContent.Loaded(reference), miniPlayer = playing.copy(isPlaying = false), playingId = "ar"),
+        "search_open_empty" to state(Tab.POPULAR, ListContent.Loaded(reference), miniPlayer = playing, playingId = "ar", isSearchOpen = true),
+        "search_open_text" to state(Tab.POPULAR, ListContent.Loaded(reference), miniPlayer = playing, playingId = "ar", isSearchOpen = true, searchText = "jazz"),
         "fav_loaded" to state(
             Tab.FAV,
             ListContent.Loaded(
@@ -192,7 +194,10 @@ internal object MainScreenFixtures {
     val noActions = object : MainScreenActions {
         override fun onSelectTab(tab: Tab) = Unit
         override fun onBack() = Unit
-        override fun onSearch() = Unit
+        override fun onOpenSearch() = Unit
+        override fun onSearchTextChange(text: String) = Unit
+        override fun onSubmitSearch(text: String) = Unit
+        override fun onCloseSearch() = Unit
         override fun onOverflow(item: OverflowItem) = Unit
         override fun onRowClick(rowId: String) = Unit
         override fun onRowAction(rowId: String, action: RowAction) = Unit
@@ -211,6 +216,8 @@ internal object MainScreenFixtures {
         title: String? = null,
         miniPlayer: MiniPlayerState? = null,
         playingId: String? = null,
+        isSearchOpen: Boolean = false,
+        searchText: String = "",
     ) = MainScreenState(
         tabs = Tab.entries.toList(),
         selectedTab = tab,
@@ -227,8 +234,8 @@ internal object MainScreenFixtures {
         isClosed = false,
         playerScreen = PlayerScreen.NONE,
         nowPlaying = null,
-        isSearchOpen = false,
-        searchText = "",
+        isSearchOpen = isSearchOpen,
+        searchText = searchText,
     )
 
     private fun station(

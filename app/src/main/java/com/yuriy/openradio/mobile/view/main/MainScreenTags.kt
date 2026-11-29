@@ -40,6 +40,8 @@ object MainScreenTags {
     const val FAB_ADD = "main.fab.add"
     const val BACK = "main.back"
     const val SEARCH = "main.search"
+    const val SEARCH_FIELD = "main.search.field"
+    const val SEARCH_CLOSE = "main.search.close"
     const val OVERFLOW = "main.overflow"
     const val MINI_PLAYER = "main.miniPlayer"
     const val MINI_NAME = "main.miniPlayer.name"

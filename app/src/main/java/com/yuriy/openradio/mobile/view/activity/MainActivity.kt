@@ -65,9 +65,7 @@ import com.yuriy.openradio.shared.presenter.main.ScreenClose
 import com.yuriy.openradio.shared.presenter.main.ScrollPosition
 import com.yuriy.openradio.shared.presenter.main.Tab
 import com.yuriy.openradio.shared.utils.AppLogger
-import com.yuriy.openradio.shared.utils.UiUtils
-import com.yuriy.openradio.shared.view.dialog.BaseDialogFragment
-import com.yuriy.openradio.shared.view.dialog.SearchDialog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -80,9 +78,9 @@ import kotlinx.coroutines.launch
  * The main screen. It renders the top of the settings screen stack when there is one, otherwise
  * [NowPlayingScreen] while the model says a player screen is open, otherwise [MainScreen]; system
  * back pops the stack before the model's own back. It shows the remove confirmation the station
- * actions hold, launches the search dialog and the platform actions the controls ask for, and
- * starts and stops the model with its own lifecycle; the model and the stack keep the tabs,
- * stacks and open screens across a recreation.
+ * actions hold, launches the platform actions the controls ask for, and starts and stops the
+ * model with its own lifecycle; the model and the stack keep the tabs, stacks and open screens
+ * across a recreation.
  */
 class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySettingDependency,
     SleepTimerModelDependency, SettingsModelsDependency, FileStoreManagerDependency,
@@ -166,7 +164,9 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
             finish()
         }
         setContent {
-            val state by mModel.state.collectAsState()
+            // Immediate, so the text the search field reports is in the state before the next frame;
+            // a frame with the old text would reset the keyboard's input.
+            val state by mModel.state.collectAsState(context = Dispatchers.Main.immediate)
             val destination by mSettings.screens.top.collectAsState()
             ConsoleTheme {
                 CompositionLocalProvider(
@@ -219,7 +219,13 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
         mModel.back()
     }
 
-    override fun onSearch() = showDialog(SearchDialog::class.java.name, SearchDialog.DIALOG_TAG)
+    override fun onOpenSearch() = mModel.openSearch()
+
+    override fun onSearchTextChange(text: String) = mModel.changeSearchText(text)
+
+    override fun onSubmitSearch(text: String) = mModel.submitSearch(text)
+
+    override fun onCloseSearch() = mModel.closeSearch()
 
     override fun onOverflow(item: OverflowItem) {
         when (item) {
@@ -290,19 +296,6 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
     private fun move(rowId: String, direction: MoveDirection) {
         val target = mModel.moveTarget(rowId, direction) ?: return
         mSettings.stationActions.move(target)
-    }
-
-    /**
-     * Shows a dialog in place of any other, as the drawer and the toolbar did.
-     */
-    private fun showDialog(className: String, tag: String, arguments: Bundle? = null) {
-        if (supportFragmentManager.isStateSaved) {
-            AppLogger.w("$CLASS_NAME can not show $tag after the state was saved")
-            return
-        }
-        val transaction = supportFragmentManager.beginTransaction()
-        UiUtils.clearDialogs(supportFragmentManager, transaction)
-        BaseDialogFragment.newInstance(className, arguments).show(transaction, tag)
     }
 
     private companion object {

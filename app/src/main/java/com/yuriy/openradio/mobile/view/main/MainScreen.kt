@@ -67,7 +67,13 @@ fun MainScreen(state: MainScreenState, actions: MainScreenActions, modifier: Mod
             .background(c.background)
             .navigationBarsPadding()
     ) {
-        MainTopBar(state.title ?: stringResource(R.string.main_title), state.canGoBack, actions)
+        MainTopBar(
+            state.title ?: stringResource(R.string.main_title),
+            state.canGoBack,
+            state.isSearchOpen,
+            state.searchText,
+            actions,
+        )
         MonoTabs(
             tabs = state.tabs.map { stringResource(it.labelRes) },
             selected = state.tabs.indexOf(state.selectedTab),
