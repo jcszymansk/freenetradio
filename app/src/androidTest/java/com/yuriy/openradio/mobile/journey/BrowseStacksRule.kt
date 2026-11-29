@@ -76,6 +76,17 @@ class BrowseStacksRule : TestRule {
                     )
                     onMainThread { registrySettings().screens.clear() }
                 }
+                val removal = onMainThread { registrySettings().stationActions.state.value.removal }
+                if (removal != null) {
+                    failures.add(
+                        AssertionError(
+                            "${description.displayName} left the remove confirmation for $removal open. " +
+                                "The station actions are a registry singleton, so the next case would have " +
+                                "launched under it. It has been cancelled."
+                        )
+                    )
+                    onMainThread { registrySettings().stationActions.cancelRemove() }
+                }
                 MultipleFailureException.assertEmpty(failures)
             }
         }

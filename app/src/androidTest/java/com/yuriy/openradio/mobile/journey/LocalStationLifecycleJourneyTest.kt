@@ -17,9 +17,8 @@
 package com.yuriy.openradio.mobile.journey
 
 import android.content.Context
-import android.view.View
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.fragment.app.DialogFragment
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,18 +26,17 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.yuriy.openradio.mobile.R
 import com.yuriy.openradio.mobile.view.activity.MainActivity
 import com.yuriy.openradio.mobile.view.main.MainScreenTags
+import com.yuriy.openradio.mobile.view.settings.SettingsTags
+import com.yuriy.openradio.mobile.view.station.StationTags
 import com.yuriy.openradio.shared.dependencies.DependencyRegistryCommon
 import com.yuriy.openradio.shared.model.media.MediaId
 import com.yuriy.openradio.shared.model.media.RadioStation
 import com.yuriy.openradio.shared.model.media.getStreamUrlFixed
 import com.yuriy.openradio.shared.model.storage.makeStation
-import com.yuriy.openradio.shared.permission.grantImageReadPermission
+import com.yuriy.openradio.shared.presenter.main.RowAction
 import com.yuriy.openradio.shared.presenter.main.Tab
+import com.yuriy.openradio.shared.presenter.station.StationTextField
 import com.yuriy.openradio.shared.service.LoopbackHttpFixture
-import com.yuriy.openradio.shared.view.dialog.AddStationDialog
-import com.yuriy.openradio.shared.view.dialog.EditStationDialog
-import com.yuriy.openradio.shared.view.dialog.RSSettingsDialog
-import com.yuriy.openradio.shared.view.dialog.RemoveStationDialog
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,10 +45,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import com.yuriy.openradio.shared.R as DialogR
 
 /**
- * The second phone journey: a station the user typed in by hand, from the dialog that creates it
+ * The second phone journey: a station the user typed in by hand, from the form that creates it
  * through editing and removing it, and across a relaunch.
  *
  * The local-station path is the only content the application can produce with no connection at
@@ -60,12 +57,11 @@ import com.yuriy.openradio.shared.R as DialogR
  * probes it over HTTP before it will accept a station, and the loopback address is the one address
  * that answers with the device's networking disabled.
  *
- * Every gesture is the user's own. MINE is a tab, which opens without a network; the add dialog
- * is behind MINE's FAB; and a long-press on a station's row on MINE opens the settings dialog,
- * whose locals-only edit and remove buttons open the real edit and remove dialogs. The long-press
- * hands the dialog the item and the node from `MainScreenModel.longPressTarget`, which answers
- * only on FAV and MINE; that it answers nothing elsewhere is `MainScreenModelTest`'s
- * `longPressActsOnlyOnFavAndMine`, because no other tab has rows offline.
+ * Every gesture is the user's own. MINE is a tab, which opens without a network; the station form
+ * is behind MINE's FAB; and a long press on a station's row opens its menu, whose Edit and Remove
+ * open the form filled in and the remove confirmation. The menu's entries come from
+ * `MainScreenModel`'s `rowMenu`; that rows elsewhere offer none is `RowMenuTest`'s and
+ * `MainScreenModelTest`'s, because no other tab has rows offline.
  *
  * What the service answers for the locals node is `OpenRadioServiceBrowseTest`'s subject. What is
  * asserted here is what the Activity renders, and the store as a reader that has cached nothing
@@ -90,7 +86,6 @@ class LocalStationLifecycleJourneyTest {
     @Before
     fun setUp() {
         mContext = InstrumentationRegistry.getInstrumentation().targetContext
-        grantImageReadPermission(mContext)
         mProfile = JourneyProfile(mContext)
         mProfile.start()
         mStreams = LoopbackHttpFixture()
@@ -104,16 +99,16 @@ class LocalStationLifecycleJourneyTest {
     }
 
     /**
-     * The first half of the lifecycle: the FAB on an empty MINE, the dialog behind it, and the row
+     * The first half of the lifecycle: the FAB on an empty MINE, the form behind it, and the row
      * MINE grows.
      *
-     * Nothing between the dialog closing and the row appearing is done by the test. The dialog
+     * Nothing between the form closing and the row appearing is done by the test. The form
      * sends `CMD_UPDATE_TREE`, the service drops its cached locals list and notifies, and the
      * screen's subscription reads MINE again. Asserting MINE empty first is what makes the wait
      * for the row mean something.
      */
     @Test
-    fun addingAStationThroughTheDialogPutsItOnMine() {
+    fun addingAStationThroughTheFormPutsItOnMine() {
         val url = serveStream(STATION_PATH)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val view = MainScreenView(mCompose)
@@ -121,7 +116,7 @@ class LocalStationLifecycleJourneyTest {
             try {
                 awaitEmptyMine(view, navigation)
 
-                addStationThroughTheDialog(scenario, view, STATION_NAME, url)
+                addStationThroughTheForm(view, STATION_NAME, url)
 
                 awaitTheStationOnMine(view, STATION_NAME, "Adding a station did not put it on MINE")
             } finally {
@@ -144,44 +139,43 @@ class LocalStationLifecycleJourneyTest {
     }
 
     /**
-     * Editing goes through the dialog the settings dialog opens, which loads the station out of
+     * Editing goes through the form the row menu's Edit opens, which loads the station out of
      * storage to fill its fields. Asserting what it loaded first is what separates an edit from a
-     * blind overwrite: a dialog that showed the user empty fields would pass the rest of this test
+     * blind overwrite: a form that showed the user empty fields would pass the rest of this test
      * while silently discarding everything the user did not retype.
      *
-     * MINE has to show the new name, which is the refresh the dialog asked for arriving.
+     * MINE has to show the new name, which is the refresh the form asked for arriving.
      */
     @Test
-    fun editingAStationThroughTheDialogRewritesWhatIsStored() {
+    fun editingAStationThroughTheFormRewritesWhatIsStored() {
         val url = serveStream(STATION_PATH)
         val editedUrl = serveStream(EDITED_PATH)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val view = MainScreenView(mCompose)
-            val dialogs = JourneyDialogs(scenario)
+            val form = SettingsView(mCompose)
             val navigation = JourneyNavigation(scenario, view)
             try {
                 awaitEmptyMine(view, navigation)
-                addStationThroughTheDialog(scenario, view, STATION_NAME, url)
+                addStationThroughTheForm(view, STATION_NAME, url)
                 val station = awaitTheStationOnMine(view, STATION_NAME, "Adding a station did not put it on MINE")
 
-                val settings = openStationSettings(scenario, view, station)
-                val edit = openFromSettings(
-                    scenario, settings, DialogR.id.dialog_rs_settings_edit_btn, EditStationDialog.DIALOG_TAG
-                )
+                view.chooseRowAction(station.id, RowAction.EDIT)
+                form.await(StationTags.FORM_SCREEN)
 
                 assertEquals(
-                    "The edit dialog did not load the station it was opened for",
+                    "The form did not load the station it was opened for",
                     STATION_NAME,
-                    dialogs.text(edit, DialogR.id.add_edit_station_name_edit)
+                    form.text(StationTags.field(StationTextField.NAME))
                 )
                 assertEquals(
-                    "The edit dialog did not load the station's stream url",
+                    "The form did not load the station's stream url",
                     url,
-                    dialogs.text(edit, DialogR.id.add_edit_station_stream_url_edit)
+                    form.text(StationTags.field(StationTextField.STREAM_URL))
                 )
-                dialogs.type(edit, DialogR.id.add_edit_station_name_edit, EDITED_NAME)
-                dialogs.type(edit, DialogR.id.add_edit_station_stream_url_edit, editedUrl)
-                dialogs.click(edit, DialogR.id.add_edit_station_dialog_add_btn_view)
+                form.type(StationTags.field(StationTextField.NAME), EDITED_NAME)
+                form.type(StationTags.field(StationTextField.STREAM_URL), editedUrl)
+                form.click(SettingsTags.SAVE)
+                form.awaitGone(StationTags.FORM_SCREEN)
                 view.awaitRows("the station's row under its new name") {
                     it == listOf(BrowseRow(station.id, EDITED_NAME))
                 }
@@ -212,26 +206,23 @@ class LocalStationLifecycleJourneyTest {
     fun removingTheLastStationEmptiesMine() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val view = MainScreenView(mCompose)
-            val dialogs = JourneyDialogs(scenario)
+            val form = SettingsView(mCompose)
             val navigation = JourneyNavigation(scenario, view)
             try {
                 awaitEmptyMine(view, navigation)
-                addStationThroughTheDialog(scenario, view, STATION_NAME, serveStream(STATION_PATH))
+                addStationThroughTheForm(view, STATION_NAME, serveStream(STATION_PATH))
                 val station = awaitTheStationOnMine(view, STATION_NAME, "Adding a station did not put it on MINE")
 
-                val settings = openStationSettings(scenario, view, station)
-                val remove = openFromSettings(
-                    scenario, settings, DialogR.id.dialog_rs_settings_remove_btn, RemoveStationDialog.DIALOG_TAG
-                )
+                view.chooseRowAction(station.id, RowAction.REMOVE)
+                form.await(StationTags.REMOVE_DIALOG)
 
-                assertEquals(
+                assertTrue(
                     "The confirmation does not say which station is about to go",
-                    mContext.getString(
-                        DialogR.string.remove_station_dialog_main_text, STATION_NAME
-                    ),
-                    dialogs.text(remove, DialogR.id.remove_station_text_view)
+                    mCompose.onAllNodes(hasText(mContext.getString(R.string.station_remove_question, STATION_NAME)))
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                        .isNotEmpty()
                 )
-                dialogs.click(remove, DialogR.id.remove_station_dialog_add_btn_view)
+                form.click(StationTags.REMOVE_CONFIRM)
 
                 view.awaitEmptyLine(mContext.getString(R.string.main_empty_stations))
                 assertTrue("The emptied MINE offers no FAB. " + view.describe(), view.isShown(MainScreenTags.FAB_ADD))
@@ -313,7 +304,7 @@ class LocalStationLifecycleJourneyTest {
             val navigation = JourneyNavigation(scenario, view)
             try {
                 awaitEmptyMine(view, navigation)
-                addStationThroughTheDialog(scenario, view, STATION_NAME, serveStream(STATION_PATH))
+                addStationThroughTheForm(view, STATION_NAME, serveStream(STATION_PATH))
                 awaitTheStationOnMine(view, STATION_NAME, "Adding a station did not put it on MINE")
             } finally {
                 navigation.returnToRoots()
@@ -385,37 +376,44 @@ class LocalStationLifecycleJourneyTest {
     }
 
     /**
-     * A long-press acts on FAV as well as on MINE (REQ-007), and on FAV it offers what a favorite
-     * can be given and nothing more: the settings dialog comes up without the edit and remove
-     * buttons, which only a station of the user's own has, wherever it is listed.
+     * A long press acts on FAV as well as on MINE, and on FAV it offers what a favourite can be
+     * given and nothing more: the moves that apply and no Edit or Remove, which only a station of
+     * the user's own has, and only on MINE, though both stations here are the user's own. Two
+     * favourites are needed, because a single one has no move to offer and so no menu.
      *
-     * The station is marked through its heart rather than written into the store, so FAV is read
-     * from what the service was told rather than from a list it cached before.
+     * The stations are marked through their hearts rather than written into the store, so FAV is
+     * read from what the service was told rather than from a list it cached before.
      */
     @Test
-    fun longPressOnAFavRowOpensTheStationSettings() {
-        val station = seedStation()
+    fun longPressOnAFavRowOffersMovesOnly() {
+        val first = seedStation(STATION_NAME)
+        val second = seedStation(SECOND_NAME)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val view = MainScreenView(mCompose)
-            val dialogs = JourneyDialogs(scenario)
             val navigation = JourneyNavigation(scenario, view)
             view.awaitTabs(mProfile.cleanInstallTabs())
             try {
-                mProfile.awaitSeededMine(view, station)
-                view.tapFavorite(station.id)
-                mProfile.awaitFavorites(listOf(station.id))
+                navigation.selectTab(Tab.MINE)
+                view.awaitRows("both seeded stations on MINE") { rows ->
+                    rows.map { it.mediaId }.toSet() == setOf(first.id, second.id)
+                }
+                view.tapFavorite(first.id)
+                mProfile.awaitFavorites(listOf(first.id))
+                view.tapFavorite(second.id)
+                mProfile.awaitFavorites(listOf(first.id, second.id))
                 navigation.selectTab(Tab.FAV)
-                view.awaitRows("the marked station on FAV") { it == listOf(BrowseRow(station.id, STATION_NAME)) }
+                val rows = view.awaitRows("the marked stations on FAV") { shown -> shown.size == 2 }
 
-                view.longPressRow(station.id)
-
-                val settings = dialogs.awaitDialog(RSSettingsDialog.DIALOG_TAG)
                 assertEquals(
-                    "The settings dialog for a favorite offers edit and remove, which only MINE may",
-                    View.GONE,
-                    dialogs.read<View, Int>(settings, DialogR.id.dialog_rs_settings_edit_remove) { it.visibility }
+                    "The first favourite's menu offers more than Move down",
+                    listOf(RowAction.MOVE_DOWN),
+                    view.rowMenu(rows.first().mediaId)
                 )
-                dialogs.dismiss(RSSettingsDialog.DIALOG_TAG)
+                assertEquals(
+                    "The last favourite's menu offers more than Move up",
+                    listOf(RowAction.MOVE_UP),
+                    view.rowMenu(rows.last().mediaId)
+                )
             } finally {
                 navigation.returnToRoots()
             }
@@ -434,25 +432,20 @@ class LocalStationLifecycleJourneyTest {
     }
 
     /**
-     * Fills in and submits the real add dialog, reached through MINE's FAB.
+     * Fills in and saves the station form, reached through MINE's FAB, and waits for it to close,
+     * which it does only on a successful add.
      *
-     * Only the name and the url are typed. The home page is left empty on purpose: a home page the
-     * validator cannot reach is reported to the user as a failed add even though the station was
-     * stored, which is TASK-038, and this journey is not the place to pin that down.
+     * Only the name and the url are typed; the home page case is `StationActionsJourneyTest`'s.
      */
-    private fun addStationThroughTheDialog(
-        scenario: ActivityScenario<MainActivity>,
-        view: MainScreenView,
-        name: String,
-        url: String
-    ) {
-        val dialogs = JourneyDialogs(scenario)
+    private fun addStationThroughTheForm(view: MainScreenView, name: String, url: String) {
+        val form = SettingsView(mCompose)
         view.tap(MainScreenTags.FAB_ADD)
-        val dialog = dialogs.awaitDialog(AddStationDialog.DIALOG_TAG)
-        dialogs.type(dialog, DialogR.id.add_edit_station_name_edit, name)
-        dialogs.type(dialog, DialogR.id.add_edit_station_stream_url_edit, url)
-        dialogs.click(dialog, DialogR.id.add_edit_station_dialog_add_btn_view)
+        form.await(StationTags.FORM_SCREEN)
+        form.type(StationTags.field(StationTextField.NAME), name)
+        form.type(StationTags.field(StationTextField.STREAM_URL), url)
+        form.click(SettingsTags.SAVE)
         awaitStoredStation(name)
+        form.awaitGone(StationTags.FORM_SCREEN)
     }
 
     /**
@@ -469,51 +462,12 @@ class LocalStationLifecycleJourneyTest {
     }
 
     /**
-     * Long-presses [station]'s row on MINE, which is how a user reaches editing and removing, and
-     * waits for the settings dialog to offer both.
+     * Writes one station of the user's own named [name] into the store and drops the service's
+     * cached locals list, for a case whose subject is not adding it.
      */
-    private fun openStationSettings(
-        scenario: ActivityScenario<MainActivity>,
-        view: MainScreenView,
-        station: RadioStation
-    ): DialogFragment {
-        view.longPressRow(station.id)
-        val dialogs = JourneyDialogs(scenario)
-        val settings = dialogs.awaitDialog(RSSettingsDialog.DIALOG_TAG)
-        assertEquals(
-            "The settings dialog for a station of the user's own does not offer edit and remove",
-            View.VISIBLE,
-            dialogs.read<View, Int>(settings, DialogR.id.dialog_rs_settings_edit_remove) {
-                it.visibility
-            }
-        )
-        return settings
-    }
-
-    /**
-     * Clicks one of the settings dialog's two buttons and waits for the dialog it opens.
-     *
-     * The click goes through the listener the settings dialog put on the button, with the media
-     * item the long-press handed the dialog.
-     */
-    private fun openFromSettings(
-        scenario: ActivityScenario<MainActivity>,
-        settings: DialogFragment,
-        buttonId: Int,
-        opened: String
-    ): DialogFragment {
-        val dialogs = JourneyDialogs(scenario)
-        dialogs.click(settings, buttonId)
-        return dialogs.awaitDialog(opened)
-    }
-
-    /**
-     * Writes one station of the user's own into the store and drops the service's cached locals
-     * list, for a case whose subject is not adding it.
-     */
-    private fun seedStation(): RadioStation {
+    private fun seedStation(name: String = STATION_NAME): RadioStation {
         val locals = mProfile.storages.locals
-        val station = makeStation(locals.getId(), name = STATION_NAME, isLocal = true)
+        val station = makeStation(locals.getId(), name = name, isLocal = true)
         locals.add(station)
         mProfile.refreshTree()
         return station
@@ -536,8 +490,8 @@ class LocalStationLifecycleJourneyTest {
     /**
      * Waits for a station named [name] to reach the store.
      *
-     * Adding and editing both answer through several hops off the main thread, and the dialog
-     * closes before the store has been written, so there is nothing on the screen to wait for.
+     * Adding and editing both answer through several hops off the main thread, and the store is
+     * written before the form is told, so there is nothing on the screen to wait for.
      */
     private fun awaitStoredStation(name: String): RadioStation {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(STORE_TIMEOUT_SECONDS)
@@ -565,6 +519,8 @@ class LocalStationLifecycleJourneyTest {
         const val STATION_NAME = "Journey local one"
 
         const val EDITED_NAME = "Journey local one renamed"
+
+        const val SECOND_NAME = "Journey local two"
 
         const val BULK_NAME = "Bulk local"
 
