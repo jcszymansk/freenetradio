@@ -41,9 +41,12 @@ object StationTags {
     const val REMOVE_CONFIRM = "station.remove.confirm"
     const val REMOVE_CANCEL = "station.remove.cancel"
 
+    /** The tag of the form's text field for [field]. */
     fun field(field: StationTextField): String = "station.form.field.${field.name}"
 
+    /** The tag of the form's picker for [field]. */
     fun choice(field: StationChoiceField): String = "station.form.choice.${field.name}"
 
+    /** The tag of the error line under the field [problem] belongs to. */
     fun problem(problem: FormProblem): String = "station.form.problem.${problem.name}"
 }

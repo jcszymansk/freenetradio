@@ -25,20 +25,27 @@ import com.yuriy.openradio.shared.presenter.station.StationTextField
  */
 internal interface StationFormActions {
 
+    /** The ✕ was pressed: leave the form without saving. */
     fun onCloseStationForm()
 
+    /** Save was pressed: validate and save the form's values. */
     fun onSaveStation()
 
+    /** The text field [field] now holds [text]. */
     fun onEditStationText(field: StationTextField, text: String)
 
+    /** The favourites switch was moved to [on]. */
     fun onAddToFavorites(on: Boolean)
 
+    /** The IMAGE picker was pressed: pick a picture for the station. */
     fun onPickImage()
 
+    /** The [field] picker was pressed: open its choice screen. */
     fun onOpenStationChoice(field: StationChoiceField)
 
     /** [value] is the chosen option, or the empty string for None. */
     fun onChooseStationValue(field: StationChoiceField, value: String)
 
+    /** The choice screen's back arrow was pressed: return to the form. */
     fun onStationChoiceBack()
 }

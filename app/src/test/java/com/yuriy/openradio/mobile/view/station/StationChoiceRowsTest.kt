@@ -25,6 +25,7 @@ import org.junit.Test
  */
 class StationChoiceRowsTest {
 
+    /** None leads the list and is the only selected row while the field is empty. */
     @Test
     fun noneComesFirstAndIsSelectedWhileTheFieldIsEmpty() {
         assertEquals(
@@ -37,6 +38,7 @@ class StationChoiceRowsTest {
         )
     }
 
+    /** The row holding the field's own value is the selected one. */
     @Test
     fun theFieldsValueIsSelected() {
         assertEquals(
@@ -45,6 +47,7 @@ class StationChoiceRowsTest {
         )
     }
 
+    /** A stored value the options no longer hold selects nothing, not None. */
     @Test
     fun aStoredValueTheListDoesNotHoldSelectsNoRow() {
         assertEquals(
@@ -53,6 +56,7 @@ class StationChoiceRowsTest {
         )
     }
 
+    /** Row 0 stands for None and row i > 0 for the option at i - 1. */
     @Test
     fun theFirstRowStandsForNoneAndTheOthersForTheirOption() {
         assertEquals("", stationChoiceValue(GENRES, 0))

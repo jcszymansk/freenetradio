@@ -47,12 +47,22 @@ class StationScreenshotTest(private val mTheme: String, private val mDark: Boole
     @get:Rule
     val composeRule = createComposeRule()
 
+    /** The empty add form. */
     @Test fun formAdd() = form("form_add")
+
+    /** The edit form, filled, with the favourites switch on. */
     @Test fun formEdit() = form("form_edit")
+
+    /** The add form with the blank name and stream URL problems under their fields. */
     @Test fun formRequired() = form("form_required")
+
+    /** The form with the last save's failure under it. */
     @Test fun formFailure() = form("form_failure")
+
+    /** The form mid-save, with the accent progress line under the top bar. */
     @Test fun formSaving() = form("form_saving", PROGRESS_FRAME_MILLIS)
 
+    /** The COUNTRY choice screen with no country chosen, so None is selected. */
     @Test
     fun countryChoiceWithNoneSelected() {
         render {
@@ -129,6 +139,7 @@ class StationScreenshotTest(private val mTheme: String, private val mDark: Boole
          */
         private const val PROGRESS_FRAME_MILLIS = 500L
 
+        /** Draws every test against the dark theme and the light one. */
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun themes(): List<Array<Any>> = listOf(arrayOf("dark", true), arrayOf("light", false))
