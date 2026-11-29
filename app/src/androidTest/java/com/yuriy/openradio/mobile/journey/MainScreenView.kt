@@ -28,7 +28,9 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
@@ -137,6 +139,47 @@ internal class MainScreenView(private val mCompose: ComposeTestRule) {
         mCompose.onNodeWithTag(tag).performClick()
     }
 
+    /** Taps the search icon and waits for the field. */
+    fun openSearch() {
+        tap(MainScreenTags.SEARCH)
+        awaitSearchOpen()
+    }
+
+    fun awaitSearchOpen() {
+        await("the search field") { isShown(MainScreenTags.SEARCH_FIELD) }
+    }
+
+    fun awaitSearchClosed() {
+        await("no search field") { !isShown(MainScreenTags.SEARCH_FIELD) }
+    }
+
+    /** Types [text] once, at the cursor. */
+    fun typeSearch(text: String) {
+        mCompose.onNodeWithTag(MainScreenTags.SEARCH_FIELD).performTextInput(text)
+        mCompose.waitForIdle()
+    }
+
+    /** The keyboard's search key. */
+    fun submitSearch() {
+        mCompose.onNodeWithTag(MainScreenTags.SEARCH_FIELD).performImeAction()
+        mCompose.waitForIdle()
+    }
+
+    /** @return what the open field holds, or null while no field is shown. */
+    fun searchText(): String? {
+        val node = nodes(hasTestTag(MainScreenTags.SEARCH_FIELD)).singleOrNull() ?: return null
+        return node.config.getOrNull(SemanticsProperties.EditableText)?.text
+    }
+
+    fun awaitSearchText(expected: String) {
+        await("the search field holding '$expected'") { searchText() == expected }
+    }
+
+    /** The top bar shows [expected] as its only text, its title. */
+    fun awaitTopBarTitle(expected: String) {
+        await("the top bar titled '$expected'") { topBarTexts() == listOf(expected) }
+    }
+
     /**
      * The rows in list order, each with the text of its [MainScreenTags.rowTitle] node. A row's
      * own merged text is no title: a station without artwork shows its initials first.
@@ -157,13 +200,19 @@ internal class MainScreenView(private val mCompose: ComposeTestRule) {
     fun describe(): String {
         return "The screen shows tabs ${tabLabels()}, rows ${rows()}, empty line ${texts(MainScreenTags.EMPTY)}, " +
             "error ${isShown(MainScreenTags.ERROR)}, progress ${isShown(MainScreenTags.PROGRESS)}, " +
-            "FAB ${isShown(MainScreenTags.FAB_ADD)}."
+            "FAB ${isShown(MainScreenTags.FAB_ADD)}, top bar ${topBarTexts()}, search field ${searchText()}."
     }
 
     private fun tabLabels(): List<String> {
         return nodes(
             hasAnyAncestor(hasTestTag(MainScreenTags.TABS)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
         ).mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text }
+    }
+
+    private fun topBarTexts(): List<String> {
+        return nodes(
+            hasAnyAncestor(hasTestTag(MainScreenTags.TOP_BAR)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
+        ).flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
     }
 
     private fun texts(tag: String): List<String> {
