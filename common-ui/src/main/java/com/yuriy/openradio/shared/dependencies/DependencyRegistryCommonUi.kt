@@ -57,6 +57,7 @@ import com.yuriy.openradio.shared.presenter.settings.StreamBufferingModel
 import com.yuriy.openradio.shared.presenter.settings.UserAgentModel
 import com.yuriy.openradio.shared.presenter.settings.aboutRows
 import com.yuriy.openradio.shared.presenter.settings.appVersion
+import com.yuriy.openradio.shared.presenter.station.StationActionsModel
 import com.yuriy.openradio.shared.presenter.timer.SleepTimerScreenModel
 import com.yuriy.openradio.shared.service.location.LocationService
 import com.yuriy.openradio.shared.utils.AppUtils
@@ -201,6 +202,13 @@ object DependencyRegistryCommonUi :
             about = aboutRows(version, MediaLibraryInfo.VERSION),
             equalizer = EqualizerModel(sEqualizerLayer, screens),
             sleepTimer = SleepTimerScreenModel(sSleepTimerModel, screens, notices),
+            stationActions = StationActionsModel(
+                context,
+                sRadioStationManagerLayer,
+                sMainScreenModel.serviceCommander,
+                sMainScreenModel,
+                uiScope
+            ),
         )
         // Closing the app (the notification's close action, the sleep timer) must not leave a
         // settings screen to open on next time, as it leaves no tab drilled down.

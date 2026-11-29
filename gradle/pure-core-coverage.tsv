@@ -128,6 +128,7 @@ com/yuriy/openradio/shared/presenter/settings/StationTransferModel	com.yuriy.ope
 com/yuriy/openradio/shared/presenter/eq/EqualizerTextsKt	com.yuriy.openradio.shared.presenter.eq.EqualizerTextsTest	:common-ui
 com/yuriy/openradio/shared/presenter/eq/EqualizerModel	com.yuriy.openradio.shared.presenter.eq.EqualizerModelTest	:common-ui
 com/yuriy/openradio/shared/presenter/timer/SleepTimerScreenModel	com.yuriy.openradio.shared.presenter.timer.SleepTimerScreenModelTest	:common-ui
+com/yuriy/openradio/shared/presenter/station/StationActionsModel	com.yuriy.openradio.shared.presenter.station.StationActionsModelTest	:common-ui
 com/yuriy/openradio/shared/service/OpenRadioServicePresenterImpl	com.yuriy.openradio.shared.service.OpenRadioServicePresenterImplTest	:common
 com/yuriy/openradio/shared/service/InitialPlaylist	com.yuriy.openradio.shared.service.InitialPlaylistTest	:common
 com/yuriy/openradio/shared/service/PlaylistFallback	com.yuriy.openradio.shared.service.PlaylistFallbackTest	:common
