@@ -36,7 +36,7 @@ object MainScreenRows {
         item: MediaItem,
         isFavorite: Boolean,
         isCurrent: Boolean,
-        canLongPress: Boolean,
+        menu: Set<RowAction>,
     ): RowState.Station {
         val name = item.mediaMetadata.title?.toString().orEmpty()
         return RowState.Station(
@@ -47,7 +47,7 @@ object MainScreenRows {
             bitrate = bitrate(MediaItemHelper.getBitrateField(item)),
             isFavorite = isFavorite,
             isCurrent = isCurrent,
-            canLongPress = canLongPress,
+            menu = menu,
             artworkUri = artworkUri(item),
         )
     }

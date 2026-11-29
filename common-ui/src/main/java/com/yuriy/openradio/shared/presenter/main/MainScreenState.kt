@@ -78,6 +78,10 @@ sealed interface RowState {
     /** Unique within one list; the list's item key. */
     val key: String
 
+    /**
+     * @param menu the long-press entries [rowMenu] gives it; empty means a long press does
+     *   nothing.
+     */
     data class Station(
         val id: String,
         val name: String,
@@ -86,7 +90,7 @@ sealed interface RowState {
         val bitrate: String?,
         val isFavorite: Boolean,
         val isCurrent: Boolean,
-        val canLongPress: Boolean,
+        val menu: Set<RowAction>,
         val artworkUri: String?,
     ) : RowState {
         override val key: String get() = id

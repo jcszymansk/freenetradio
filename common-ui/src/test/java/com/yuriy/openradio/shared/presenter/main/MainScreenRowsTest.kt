@@ -37,7 +37,7 @@ class MainScreenRowsTest {
             station("s1", "Hard Rock Radio FM", "us", "mp3", 128, NO_LOGO),
             isFavorite = true,
             isCurrent = false,
-            canLongPress = true,
+            menu = setOf(RowAction.EDIT),
         )
 
         assertEquals("s1", row.id)
@@ -47,7 +47,7 @@ class MainScreenRowsTest {
         assertEquals("128k", row.bitrate)
         assertTrue(row.isFavorite)
         assertFalse(row.isCurrent)
-        assertTrue(row.canLongPress)
+        assertEquals(setOf(RowAction.EDIT), row.menu)
         assertNull("A station without artwork shows its initials", row.artworkUri)
     }
 
@@ -101,7 +101,7 @@ class MainScreenRowsTest {
     fun aStationWithoutALogoHasNoArtworkToLoad() {
         val item = station("s1", "Capital", "gb", "aac", 48, NO_LOGO)
 
-        val row = MainScreenRows.station(item, false, false, false)
+        val row = MainScreenRows.station(item, false, false, emptySet())
 
         assertNull("The browse tree gives a logo-less station an image uri with an empty url", row.artworkUri)
     }
@@ -178,7 +178,7 @@ class MainScreenRowsTest {
         val artwork = ImagesStore.buildImageUri("s1", "https://img.invalid/capital.png")
         val item = station("s1", "Capital", "gb", "aac", 48, artwork)
 
-        val row = MainScreenRows.station(item, false, false, false)
+        val row = MainScreenRows.station(item, false, false, emptySet())
 
         assertEquals(artwork.toString(), row.artworkUri)
     }

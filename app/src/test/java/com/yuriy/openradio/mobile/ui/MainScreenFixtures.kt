@@ -25,6 +25,7 @@ import com.yuriy.openradio.shared.presenter.main.MainScreenRows
 import com.yuriy.openradio.shared.presenter.main.MainScreenState
 import com.yuriy.openradio.shared.presenter.main.MiniPlayerState
 import com.yuriy.openradio.shared.presenter.main.PlayerScreen
+import com.yuriy.openradio.shared.presenter.main.RowAction
 import com.yuriy.openradio.shared.presenter.main.RowState
 import com.yuriy.openradio.shared.presenter.main.ScrollPosition
 import com.yuriy.openradio.shared.presenter.main.SectionKind
@@ -70,11 +71,35 @@ internal object MainScreenFixtures {
         "popular_paused" to state(Tab.POPULAR, ListContent.Loaded(reference), miniPlayer = playing.copy(isPlaying = false), playingId = "ar"),
         "fav_loaded" to state(
             Tab.FAV,
-            ListContent.Loaded(listOf(reference[0], reference[2]).map { (it as RowState.Station).copy(canLongPress = true, isCurrent = false) }),
+            ListContent.Loaded(
+                listOf(
+                    (reference[0] as RowState.Station).copy(menu = setOf(RowAction.MOVE_DOWN), isCurrent = false),
+                    (reference[2] as RowState.Station).copy(menu = setOf(RowAction.MOVE_UP), isCurrent = false),
+                ),
+            ),
         ),
         "mine_loaded" to state(
             Tab.MINE,
-            ListContent.Loaded(listOf(station("m1", "Radio Kampus", "PL", "MP3", 128, longPress = true), station("m2", "Home stream", "", "", 0, longPress = true))),
+            ListContent.Loaded(
+                listOf(
+                    station(
+                        "m1",
+                        "Radio Kampus",
+                        "PL",
+                        "MP3",
+                        128,
+                        menu = setOf(RowAction.EDIT, RowAction.REMOVE, RowAction.MOVE_DOWN),
+                    ),
+                    station(
+                        "m2",
+                        "Home stream",
+                        "",
+                        "",
+                        0,
+                        menu = setOf(RowAction.EDIT, RowAction.REMOVE, RowAction.MOVE_UP),
+                    ),
+                ),
+            ),
         ),
         "new_loaded" to state(Tab.NEW, ListContent.Loaded(reference.drop(5).map { (it as RowState.Station).copy(isCurrent = false) })),
         "genre_loaded" to state(
@@ -147,7 +172,7 @@ internal object MainScreenFixtures {
         kbps: Int,
         favorite: Boolean = false,
         current: Boolean = false,
-        longPress: Boolean = false,
+        menu: Set<RowAction> = emptySet(),
     ) = RowState.Station(
         id = id,
         name = name,
@@ -156,7 +181,7 @@ internal object MainScreenFixtures {
         bitrate = MainScreenRows.bitrate(kbps),
         isFavorite = favorite,
         isCurrent = current,
-        canLongPress = longPress,
+        menu = menu,
         artworkUri = null,
     )
 

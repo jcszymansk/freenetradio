@@ -370,6 +370,31 @@ class MainScreenModel(
     }
 
     /**
+     * @return where [direction] takes the station [rowId] of the node on top, or null when the
+     *   node holds no such station or cannot be sorted (only FAV and the locals node can), or
+     *   when the move would take it past either end.
+     *
+     * The locals and favourites stores hand their stations over in sort-id order with ids
+     * numbered densely from 0, so the station that ends up one place over is the neighbour at
+     * `index + direction.step`, and that is the sort id the service stores for the move.
+     */
+    @MainThread
+    fun moveTarget(rowId: String, direction: MoveDirection): MoveTarget? {
+        val top = top()
+        val stationIds = stationIds(top.items.orEmpty())
+        val index = stationIds.indexOf(rowId)
+        if (index < 0) {
+            AppLogger.w("$TAG no station '$rowId' to move")
+            return null
+        }
+        if (direction.action !in rowMenu(top.mediaId, index, stationIds.size)) {
+            AppLogger.w("$TAG cannot move '$rowId' ${direction.name} in '${top.mediaId}'")
+            return null
+        }
+        return MoveTarget(rowId, top.mediaId, index + direction.step)
+    }
+
+    /**
      * Reads the root node's children again, for the user's country row. Called after the country
      * changed and the service dropped the root it had built for the old one.
      */
@@ -530,17 +555,24 @@ class MainScreenModel(
     }
 
     private fun rowsOf(top: BrowseLevel, items: List<MediaItem>): List<RowState> {
-        val longPress = MediaId.isSortable(top.mediaId)
-        val rows = items.map { row(it, longPress) }
+        val stationIds = stationIds(items)
+        val positions = stationIds.withIndex().associate { (index, id) -> id to index }
+        val rows = items.map { item ->
+            row(item) { rowMenu(top.mediaId, positions.getValue(item.mediaId), stationIds.size) }
+        }
         val country = mCountryItem
         if (!isCountryRoot(top) || country == null) {
             return rows
         }
-        val yours = listOf(RowState.Section(SectionKind.YOUR_COUNTRY), row(country, false))
+        val yours = listOf(RowState.Section(SectionKind.YOUR_COUNTRY), row(country) { emptySet() })
         return if (rows.isEmpty()) yours else yours + RowState.Section(SectionKind.ALL_COUNTRIES) + rows
     }
 
-    private fun row(item: MediaItem, longPress: Boolean): RowState {
+    /**
+     * @param menu the row's long-press entries, asked only for a playable item, so a category
+     *   never needs a position among the node's stations.
+     */
+    private fun row(item: MediaItem, menu: () -> Set<RowAction>): RowState {
         if (item.mediaMetadata.isPlayable != true) {
             return MainScreenRows.category(item)
         }
@@ -548,8 +580,13 @@ class MainScreenModel(
             item,
             isFavorite = mTracker.isFavorite(item),
             isCurrent = mTracker.isCurrent(item.mediaId),
-            canLongPress = longPress,
+            menu = menu(),
         )
+    }
+
+    /** @return the media ids of the playable items, in the order the node lists them. */
+    private fun stationIds(items: List<MediaItem>): List<String> {
+        return items.filter { it.mediaMetadata.isPlayable == true }.map { it.mediaId }
     }
 
     private companion object {

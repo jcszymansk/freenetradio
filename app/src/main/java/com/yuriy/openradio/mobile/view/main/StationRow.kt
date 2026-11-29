@@ -56,7 +56,7 @@ import com.yuriy.openradio.shared.presenter.main.RowState
 /**
  * A station: tile or artwork, name, `CC · CODEC`, bitrate and heart. The current station's row
  * has the active tile and the raised background. Tapping plays; the heart only toggles the
- * favourite; long-press exists only where [RowState.Station.canLongPress].
+ * favourite; long-press exists only where [RowState.Station.menu] is not empty.
  */
 @Composable
 internal fun StationRow(row: RowState.Station, actions: MainScreenActions) {
@@ -70,7 +70,7 @@ internal fun StationRow(row: RowState.Station, actions: MainScreenActions) {
             .bottomHairline(c.dividerRow)
             .combinedClickable(
                 onClick = { actions.onRowClick(row.id) },
-                onLongClick = if (row.canLongPress) {
+                onLongClick = if (row.menu.isNotEmpty()) {
                     { actions.onRowLongClick(row.id) }
                 } else {
                     null
