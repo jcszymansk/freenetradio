@@ -34,6 +34,8 @@ package com.yuriy.openradio.shared.presenter.main
  * @param playerScreen which player screen covers the main screen; never other than
  *   [PlayerScreen.NONE] while [nowPlaying] is null.
  * @param nowPlaying what Now playing shows, or null while no station is shown.
+ * @param isSearchOpen the top bar shows the search field in place of its title and actions.
+ * @param searchText what the open search field holds; empty while it is closed.
  */
 data class MainScreenState(
     val tabs: List<Tab>,
@@ -51,6 +53,8 @@ data class MainScreenState(
     val isClosed: Boolean,
     val playerScreen: PlayerScreen,
     val nowPlaying: NowPlayingState?,
+    val isSearchOpen: Boolean,
+    val searchText: String,
 )
 
 data class ScrollPosition(val index: Int = 0, val offset: Int = 0)

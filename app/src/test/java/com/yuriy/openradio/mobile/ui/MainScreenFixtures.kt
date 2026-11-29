@@ -227,6 +227,8 @@ internal object MainScreenFixtures {
         isClosed = false,
         playerScreen = PlayerScreen.NONE,
         nowPlaying = null,
+        isSearchOpen = false,
+        searchText = "",
     )
 
     private fun station(
