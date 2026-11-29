@@ -41,7 +41,11 @@ object PermissionChecker {
 
     private const val KEY_PERMISSION_REQUESTED = "KEY_PERMISSION_REQUESTED"
     private const val VALUE_PERMISSION_REQUESTED = "VALUE_PERMISSION_REQUESTED"
-    private val sStoragePermission = if (AppUtils.hasVersionTiramisu()) {
+
+    /**
+     * The permission that reading a picked image needs: `READ_MEDIA_IMAGES` on Android 13+.
+     */
+    val sStoragePermission = if (AppUtils.hasVersionTiramisu()) {
         Manifest.permission.READ_MEDIA_IMAGES
     } else {
         Manifest.permission.READ_EXTERNAL_STORAGE

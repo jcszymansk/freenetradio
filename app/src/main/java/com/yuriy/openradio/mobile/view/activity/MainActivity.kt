@@ -41,6 +41,7 @@ import com.yuriy.openradio.mobile.view.main.OverflowItem
 import com.yuriy.openradio.mobile.view.main.PlayerMenuItem
 import com.yuriy.openradio.mobile.view.settings.DestinationScreen
 import com.yuriy.openradio.mobile.view.settings.SettingsEffectsHost
+import com.yuriy.openradio.mobile.view.station.StationEffectsHost
 import com.yuriy.openradio.shared.dependencies.CountrySettingDependency
 import com.yuriy.openradio.shared.dependencies.DependencyRegistryCommon
 import com.yuriy.openradio.shared.dependencies.DependencyRegistryCommonUi
@@ -169,6 +170,7 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
                     LocalPlayerArtworkCache provides playerArtworkCache,
                 ) {
                     SettingsEffectsHost(mSettings, mSettingsPlatform)
+                    StationEffectsHost(mSettings.stationForm, mStationPlatform)
                     val top = destination
                     val nowPlaying = state.nowPlaying
                     when {

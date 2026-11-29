@@ -49,3 +49,14 @@ internal interface StationFormActions {
     /** The choice screen's back arrow was pressed: return to the form. */
     fun onStationChoiceBack()
 }
+
+/**
+ * What the form's state asks the platform to do once, which only an Activity can do: the storage
+ * permission request and the image picker, called when `StationFormState.imageRequest` is set.
+ */
+interface StationEffects {
+
+    fun onRequestImagePermission()
+
+    fun onOpenImagePicker()
+}
