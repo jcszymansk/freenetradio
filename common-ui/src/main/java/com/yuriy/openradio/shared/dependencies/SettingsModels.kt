@@ -25,12 +25,14 @@ import com.yuriy.openradio.shared.presenter.settings.SourceChoiceModel
 import com.yuriy.openradio.shared.presenter.settings.StationTransferModel
 import com.yuriy.openradio.shared.presenter.settings.StreamBufferingModel
 import com.yuriy.openradio.shared.presenter.settings.UserAgentModel
+import com.yuriy.openradio.shared.presenter.station.StationActionsModel
+import com.yuriy.openradio.shared.presenter.station.StationFormModel
 import com.yuriy.openradio.shared.presenter.timer.SleepTimerScreenModel
 
 /**
- * The screen stack and the state holders of every settings screen, the sleep timer and the
- * equalizer, built once by the registry so they outlive the activity as the main screen's model
- * does.
+ * The screen stack and the state holders of every settings screen, the sleep timer, the equalizer,
+ * the station actions and the station form, built once by the registry so they outlive the activity
+ * as the main screen's model does.
  */
 class SettingsModels(
     val screens: ScreenStack,
@@ -43,6 +45,8 @@ class SettingsModels(
     val about: List<AboutRow>,
     val equalizer: EqualizerModel,
     val sleepTimer: SleepTimerScreenModel,
+    val stationActions: StationActionsModel,
+    val stationForm: StationFormModel,
 )
 
 /**

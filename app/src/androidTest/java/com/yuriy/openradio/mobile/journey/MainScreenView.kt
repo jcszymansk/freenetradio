@@ -30,9 +30,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yuriy.openradio.mobile.view.main.MainScreenTags
 import com.yuriy.openradio.mobile.view.main.labelRes
+import com.yuriy.openradio.shared.presenter.main.RowAction
 import com.yuriy.openradio.shared.presenter.main.Tab
 import org.junit.Assert.assertEquals
 import java.util.Locale
@@ -92,6 +94,26 @@ internal class MainScreenView(private val mCompose: ComposeTestRule) {
 
     fun longPressRow(mediaId: String) {
         mCompose.onNodeWithTag(MainScreenTags.row(mediaId)).performTouchInput { longClick() }
+    }
+
+    /** Long-presses the row of [mediaId] and chooses [action] in the menu that opens. */
+    fun chooseRowAction(mediaId: String, action: RowAction) {
+        longPressRow(mediaId)
+        await("the $action entry of the menu of $mediaId") { isShown(MainScreenTags.rowAction(action)) }
+        mCompose.onNodeWithTag(MainScreenTags.rowAction(action)).performClick()
+    }
+
+    /**
+     * Long-presses the row of [mediaId], reads the entries its menu offers in menu order, and
+     * closes the menu with back.
+     */
+    fun rowMenu(mediaId: String): List<RowAction> {
+        longPressRow(mediaId)
+        await("the menu of $mediaId") { RowAction.entries.any { isShown(MainScreenTags.rowAction(it)) } }
+        val offered = RowAction.entries.filter { isShown(MainScreenTags.rowAction(it)) }
+        Espresso.pressBack()
+        await("the menu of $mediaId to close") { RowAction.entries.none { isShown(MainScreenTags.rowAction(it)) } }
+        return offered
     }
 
     fun tapFavorite(mediaId: String) {

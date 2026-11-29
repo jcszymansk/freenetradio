@@ -20,18 +20,17 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ActivityScenario
 import com.yuriy.openradio.mobile.view.activity.MainActivity
+import com.yuriy.openradio.shared.model.media.MediaId
 import com.yuriy.openradio.shared.model.media.RadioStation
-import com.yuriy.openradio.testing.withActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 
 /**
  * Selects [station] on its own rendered row on MINE, and puts the tabs back.
  *
- * The item handed over is the one MINE's row shows and the parent is the node MINE stands in,
- * both read from the screen's model the way its long-press reads them, so neither argument of
- * the selection is invented here. Offline no row tap gets past the connectivity gate, which is
- * why [JourneyPlayback] makes the call the tap would make.
+ * The item handed over is the one the service lists under MINE and the parent is MINE's node, so
+ * neither argument of the selection is invented here. Offline no row tap gets past the
+ * connectivity gate, which is why [JourneyPlayback] makes the call the tap would make.
  */
 @UnstableApi
 internal fun selectTheStationFromMine(
@@ -45,13 +44,13 @@ internal fun selectTheStationFromMine(
     val navigation = JourneyNavigation(scenario, view)
     try {
         awaitTheStationOnMine(view, profile, station)
-        val model = registryModel()
-        val target = scenario.withActivity { model.longPressTarget(station.id) }
+        val item = profile.browser.children(MediaId.MEDIA_ID_LOCAL_RADIO_STATIONS_LIST)
+            .firstOrNull { it.mediaId == station.id }
         assertNotNull(
-            "The station's row is on MINE but the model holds no item for it. " + view.describe(),
-            target
+            "The station's row is on MINE but the service does not list it. " + view.describe(),
+            item
         )
-        playback.select(target!!.item, target.parentId)
+        playback.select(item!!, MediaId.MEDIA_ID_LOCAL_RADIO_STATIONS_LIST)
     } finally {
         navigation.returnToRoots()
     }

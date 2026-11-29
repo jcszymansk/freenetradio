@@ -16,11 +16,13 @@
 
 package com.yuriy.openradio.shared.presenter.screen
 
+import com.yuriy.openradio.shared.presenter.station.StationChoiceField
+
 /**
  * A screen shown over the main screen and Now playing and held by [ScreenStack].
  *
- * These are the settings screens, the sleep timer and the equalizer; later builds add the station
- * form and search.
+ * These are the settings screens, the sleep timer, the equalizer, and the station form with its
+ * choice screens; a later build adds search.
  */
 sealed interface Destination {
 
@@ -50,6 +52,12 @@ sealed interface Destination {
 
     /** The equaliser presets and the level of each band. */
     data object Equalizer : Destination
+
+    /** The station form: a null media id adds, a media id edits that local station. */
+    data class StationForm(val mediaId: String?) : Destination
+
+    /** A COUNTRY or GENRE of the station form, picked from a list. */
+    data class StationChoice(val field: StationChoiceField) : Destination
 }
 
 /** The settings that [Destination.SettingsChoice] offers as a pick from a list. */

@@ -31,10 +31,9 @@ import java.util.concurrent.TimeUnit
  * The dialogs a journey drives, read the way a user meets them: asked for by a tap, waited for
  * until they are up, read through the views they put on the screen, and left again.
  *
- * Every dialog in this application is a [DialogFragment], so it exists some time after the tap
- * that asked for it, and which half of it holds the views depends on the dialog: the add and edit
- * dialogs build a fragment view, while the remove and station-settings dialogs build an
- * [android.app.AlertDialog] and have no fragment view at all.
+ * A dialog is a [DialogFragment], so it exists some time after the tap that asked for it,
+ * and which half of it holds the views depends on the dialog: one builds a fragment view, another
+ * an [android.app.AlertDialog] with no fragment view at all.
  */
 @UnstableApi
 internal class JourneyDialogs(private val mScenario: ActivityScenario<MainActivity>) {

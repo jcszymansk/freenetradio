@@ -16,6 +16,7 @@
 
 package com.yuriy.openradio.mobile.view.main
 
+import com.yuriy.openradio.shared.presenter.main.RowAction
 import com.yuriy.openradio.shared.presenter.main.SectionKind
 
 /**
@@ -24,7 +25,8 @@ import com.yuriy.openradio.shared.presenter.main.SectionKind
  *
  * A row's title has a tag of its own, [rowTitle], because a station row without artwork draws
  * its initials before its name, so the row's first text is not its title. That tag must not start
- * with [ROW_PREFIX], or a search for rows would find the titles too.
+ * with [ROW_PREFIX], or a search for rows would find the titles too. A row menu entry's tag,
+ * [rowAction], must not start with [ROW_PREFIX] either.
  */
 object MainScreenTags {
     const val TOP_BAR = "main.topBar"
@@ -52,6 +54,8 @@ object MainScreenTags {
     fun favorite(mediaId: String): String = row(mediaId) + FAVORITE_SUFFIX
 
     fun rowTitle(mediaId: String): String = ROW_TITLE_PREFIX + mediaId
+
+    fun rowAction(action: RowAction): String = "main.stationMenu.${action.name}"
 
     fun overflow(item: OverflowItem): String = "main.overflow.${item.name}"
 

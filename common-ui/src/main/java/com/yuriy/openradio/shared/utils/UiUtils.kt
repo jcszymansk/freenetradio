@@ -19,43 +19,12 @@ package com.yuriy.openradio.shared.utils
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
-import com.yuriy.openradio.shared.view.dialog.AddStationDialog
-import com.yuriy.openradio.shared.view.dialog.EditStationDialog
-import com.yuriy.openradio.shared.view.dialog.RSSettingsDialog
-import com.yuriy.openradio.shared.view.dialog.RemoveStationDialog
 import com.yuriy.openradio.shared.view.dialog.SearchDialog
 
-fun View?.visible() {
-    this?.visibility = View.VISIBLE
-}
-
-fun View?.invisible() {
-    this?.visibility = View.INVISIBLE
-}
-
-fun View.findTextView(id: Int): TextView {
-    return findViewById(id)
-}
-
 fun View.findButton(id: Int): Button {
-    return findViewById(id)
-}
-
-fun View.findLinearLayout(id: Int): LinearLayout {
-    return findViewById(id)
-}
-
-fun View.findImageView(id: Int): ImageView {
-    return findViewById(id)
-}
-
-fun View.findView(id: Int): View {
     return findViewById(id)
 }
 
@@ -72,10 +41,6 @@ object UiUtils {
      * @param transaction Instance of Fragment transaction.
      */
     fun clearDialogs(manager: FragmentManager, transaction: FragmentTransaction) {
-        removeFragment(transaction, manager.findFragmentByTag(AddStationDialog.DIALOG_TAG))
-        removeFragment(transaction, manager.findFragmentByTag(EditStationDialog.DIALOG_TAG))
-        removeFragment(transaction, manager.findFragmentByTag(RemoveStationDialog.DIALOG_TAG))
-        removeFragment(transaction, manager.findFragmentByTag(RSSettingsDialog.DIALOG_TAG))
         removeFragment(transaction, manager.findFragmentByTag(SearchDialog.DIALOG_TAG))
         try {
             transaction.commitNow()

@@ -49,7 +49,7 @@ class ScenarioMainThreadTest {
 
     /**
      * The service's own storages: the latest station is cleared so that the service the Activity
-     * starts adopts none, as in `AddStationDialogTest`.
+     * starts adopts none.
      */
     private lateinit var mStorages: ServiceStorages
 

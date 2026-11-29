@@ -600,22 +600,63 @@ class MainScreenModelTest {
     }
 
     @Test
-    fun longPressActsOnlyOnFavAndMine() {
+    fun mineRowsOfferEditRemoveAndTheMovesThatApply() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.selectTab(Tab.MINE)
+        m.client.answer(MINE, listOf(station("s1"), station("s2"), station("s3")))
+
+        assertEquals(
+            listOf(
+                setOf(RowAction.EDIT, RowAction.REMOVE, RowAction.MOVE_DOWN),
+                setOf(RowAction.EDIT, RowAction.REMOVE, RowAction.MOVE_UP, RowAction.MOVE_DOWN),
+                setOf(RowAction.EDIT, RowAction.REMOVE, RowAction.MOVE_UP),
+            ),
+            m.rows().map { (it as RowState.Station).menu },
+        )
+    }
+
+    @Test
+    fun favRowsOfferMovesOnlyEvenForALocalStation() {
+        val m = ModelUnderTest().startAndConnect()
+        m.client.answer(FAV, listOf(station("x"), station("local")))
+
+        assertEquals(
+            listOf(setOf(RowAction.MOVE_DOWN), setOf(RowAction.MOVE_UP)),
+            m.rows().map { (it as RowState.Station).menu },
+        )
+    }
+
+    @Test
+    fun aSingleFavoriteRowHasNoMenu() {
+        val m = ModelUnderTest().startAndConnect()
+        m.client.answer(FAV, listOf(station("x")))
+
+        assertTrue((m.rows().single() as RowState.Station).menu.isEmpty())
+    }
+
+    @Test
+    fun aMoveGoesToTheNeighboursPositionInTheShownNode() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.selectTab(Tab.MINE)
+        m.client.answer(MINE, listOf(station("s1"), station("s2"), station("s3")))
+
+        assertEquals(MoveTarget("s2", MINE, 2), m.model.moveTarget("s2", MoveDirection.DOWN))
+        assertEquals(MoveTarget("s2", MINE, 0), m.model.moveTarget("s2", MoveDirection.UP))
+    }
+
+    @Test
+    fun noMoveAppliesAtTheEndsForUnknownRowsOrInNodesThatCannotBeSorted() {
         val m = ModelUnderTest().startAndConnect()
         m.model.selectTab(Tab.MINE)
         m.client.answer(MINE, listOf(station("s1"), station("s2")))
 
-        val target = m.model.longPressTarget("s1")
-
-        assertEquals("s1", target?.item?.mediaId)
-        assertEquals(MINE, target?.parentId)
-        assertEquals(2, target?.itemsCount)
-        assertTrue((m.rows().first() as RowState.Station).canLongPress)
+        assertNull(m.model.moveTarget("s1", MoveDirection.UP))
+        assertNull(m.model.moveTarget("s2", MoveDirection.DOWN))
+        assertNull(m.model.moveTarget("nope", MoveDirection.UP))
 
         m.model.selectTab(Tab.POPULAR)
-        m.client.answer(POPULAR, listOf(station("p1")))
-        assertNull(m.model.longPressTarget("p1"))
-        assertFalse((m.rows().first() as RowState.Station).canLongPress)
+        m.client.answer(POPULAR, listOf(station("p1"), station("p2")))
+        assertNull(m.model.moveTarget("p1", MoveDirection.DOWN))
     }
 
     @Test

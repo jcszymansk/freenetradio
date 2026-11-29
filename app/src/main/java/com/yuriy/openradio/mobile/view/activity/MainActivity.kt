@@ -41,6 +41,8 @@ import com.yuriy.openradio.mobile.view.main.OverflowItem
 import com.yuriy.openradio.mobile.view.main.PlayerMenuItem
 import com.yuriy.openradio.mobile.view.settings.DestinationScreen
 import com.yuriy.openradio.mobile.view.settings.SettingsEffectsHost
+import com.yuriy.openradio.mobile.view.station.RemoveStationConfirmation
+import com.yuriy.openradio.mobile.view.station.StationEffectsHost
 import com.yuriy.openradio.shared.dependencies.CountrySettingDependency
 import com.yuriy.openradio.shared.dependencies.DependencyRegistryCommon
 import com.yuriy.openradio.shared.dependencies.DependencyRegistryCommonUi
@@ -53,16 +55,18 @@ import com.yuriy.openradio.shared.dependencies.SleepTimerModelDependency
 import com.yuriy.openradio.shared.model.storage.FileStoreManager
 import com.yuriy.openradio.shared.model.timer.SleepTimerModel
 import com.yuriy.openradio.shared.presenter.main.CountrySetting
+import com.yuriy.openradio.shared.presenter.main.ListContent
 import com.yuriy.openradio.shared.presenter.main.MainScreenModel
+import com.yuriy.openradio.shared.presenter.main.MoveDirection
 import com.yuriy.openradio.shared.presenter.main.PlayerScreen
+import com.yuriy.openradio.shared.presenter.main.RowAction
+import com.yuriy.openradio.shared.presenter.main.RowState
 import com.yuriy.openradio.shared.presenter.main.ScreenClose
 import com.yuriy.openradio.shared.presenter.main.ScrollPosition
 import com.yuriy.openradio.shared.presenter.main.Tab
 import com.yuriy.openradio.shared.utils.AppLogger
 import com.yuriy.openradio.shared.utils.UiUtils
-import com.yuriy.openradio.shared.view.dialog.AddStationDialog
 import com.yuriy.openradio.shared.view.dialog.BaseDialogFragment
-import com.yuriy.openradio.shared.view.dialog.RSSettingsDialog
 import com.yuriy.openradio.shared.view.dialog.SearchDialog
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -75,9 +79,10 @@ import kotlinx.coroutines.launch
  *
  * The main screen. It renders the top of the settings screen stack when there is one, otherwise
  * [NowPlayingScreen] while the model says a player screen is open, otherwise [MainScreen]; system
- * back pops the stack before the model's own back. It launches the remaining dialogs and the
- * platform actions their controls ask for, and starts and stops the model with its own lifecycle;
- * the model and the stack keep the tabs, stacks and open screens across a recreation.
+ * back pops the stack before the model's own back. It shows the remove confirmation the station
+ * actions hold, launches the search dialog and the platform actions the controls ask for, and
+ * starts and stops the model with its own lifecycle; the model and the stack keep the tabs,
+ * stacks and open screens across a recreation.
  */
 class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySettingDependency,
     SleepTimerModelDependency, SettingsModelsDependency, FileStoreManagerDependency,
@@ -91,6 +96,7 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
     private lateinit var mScreenClose: ScreenClose
     private lateinit var mPlatform: MainScreenPlatform
     private lateinit var mSettingsPlatform: SettingsPlatform
+    private lateinit var mStationPlatform: StationPlatform
     private lateinit var mPlayerPlatform: NowPlayingPlatform
 
     override fun configureWith(model: MainScreenModel) {
@@ -142,6 +148,7 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
         val playerArtworkCache = ArtworkCache.forProvider(applicationContext, with(density) { ARTWORK_HEIGHT.roundToPx() })
         mPlatform = MainScreenPlatform(this, mScreenClose, mCountrySetting, mSleepTimerModel, listOf(artworkCache, playerArtworkCache))
         mSettingsPlatform = SettingsPlatform(this, mSettings, mFileStoreManager)
+        mStationPlatform = StationPlatform(this, mSettings.stationForm)
         mPlayerPlatform = NowPlayingPlatform(this)
         mPlatform.attach()
         mModel.start()
@@ -167,13 +174,23 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
                     LocalPlayerArtworkCache provides playerArtworkCache,
                 ) {
                     SettingsEffectsHost(mSettings, mSettingsPlatform)
+                    StationEffectsHost(mSettings.stationForm, mStationPlatform)
                     val top = destination
                     val nowPlaying = state.nowPlaying
                     when {
-                        top != null -> DestinationScreen(top, mSettings, mSettingsPlatform)
+                        top != null -> DestinationScreen(top, mSettings, mSettingsPlatform, mStationPlatform)
                         state.playerScreen != PlayerScreen.NONE && nowPlaying != null ->
                             NowPlayingScreen(nowPlaying, state.playerScreen, this@MainActivity)
                         else -> MainScreen(state, this@MainActivity)
+                    }
+                    val stationActions by mSettings.stationActions.state.collectAsState()
+                    val removal = stationActions.removal
+                    if (removal != null) {
+                        RemoveStationConfirmation(
+                            removal,
+                            onRemove = mSettings.stationActions::confirmRemove,
+                            onCancel = mSettings.stationActions::cancelRemove,
+                        )
                     }
                 }
             }
@@ -215,11 +232,13 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
 
     override fun onRowClick(rowId: String) = mModel.open(rowId)
 
-    override fun onRowLongClick(rowId: String) {
-        val target = mModel.longPressTarget(rowId) ?: return
-        val arguments = Bundle()
-        RSSettingsDialog.provideMediaItem(arguments, target.item, target.parentId, target.itemsCount)
-        showDialog(RSSettingsDialog::class.java.name, RSSettingsDialog.DIALOG_TAG, arguments)
+    override fun onRowAction(rowId: String, action: RowAction) {
+        when (action) {
+            RowAction.EDIT -> mSettings.stationForm.openEdit(rowId)
+            RowAction.REMOVE -> askRemove(rowId)
+            RowAction.MOVE_UP -> move(rowId, MoveDirection.UP)
+            RowAction.MOVE_DOWN -> move(rowId, MoveDirection.DOWN)
+        }
     }
 
     override fun onFavoriteClick(rowId: String) = mModel.toggleFavorite(rowId)
@@ -253,9 +272,25 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
 
     override fun onOpenNowPlaying() = mModel.openNowPlaying()
 
-    override fun onAddStation() = showDialog(AddStationDialog::class.java.name, AddStationDialog.DIALOG_TAG)
+    override fun onAddStation() = mSettings.stationForm.openAdd()
 
     override fun onScroll(levelKey: String, position: ScrollPosition) = mModel.rememberScroll(levelKey, position)
+
+    /** Asks "Remove <name>?" with the name the row [rowId] shows. */
+    private fun askRemove(rowId: String) {
+        val content = mModel.state.value.content as? ListContent.Loaded ?: return
+        val station = content.rows.filterIsInstance<RowState.Station>().firstOrNull { it.id == rowId }
+        if (station == null) {
+            AppLogger.w("$CLASS_NAME no shown station '$rowId' to remove")
+            return
+        }
+        mSettings.stationActions.askRemove(rowId, station.name)
+    }
+
+    private fun move(rowId: String, direction: MoveDirection) {
+        val target = mModel.moveTarget(rowId, direction) ?: return
+        mSettings.stationActions.move(target)
+    }
 
     /**
      * Shows a dialog in place of any other, as the drawer and the toolbar did.

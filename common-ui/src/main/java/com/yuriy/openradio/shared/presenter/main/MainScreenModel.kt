@@ -304,8 +304,7 @@ class MainScreenModel(
     }
 
     /**
-     * Asks again for the node on top of the selected tab: the UI's "Retry", and the station
-     * settings dialog after a sort.
+     * Asks again for the node on top of the selected tab: the UI's "Retry", and a station move.
      */
     @MainThread
     override fun reload() {
@@ -355,18 +354,28 @@ class MainScreenModel(
     }
 
     /**
-     * @return what the station settings dialog needs for the row [rowId], or null when the node
-     *   on top is not sortable (only FAV and the locals node are) or holds no such station.
+     * @return where [direction] takes the station [rowId] of the node on top, or null when the
+     *   node holds no such station or cannot be sorted (only FAV and the locals node can), or
+     *   when the move would take it past either end.
+     *
+     * The locals and favourites stores hand their stations over in sort-id order with ids
+     * numbered densely from 0, so the station that ends up one place over is the neighbour at
+     * `index + direction.step`, and that is the sort id the service stores for the move.
      */
     @MainThread
-    fun longPressTarget(rowId: String): StationSettingsTarget? {
+    fun moveTarget(rowId: String, direction: MoveDirection): MoveTarget? {
         val top = top()
-        if (!MediaId.isSortable(top.mediaId)) {
+        val stationIds = stationIds(top.items.orEmpty())
+        val index = stationIds.indexOf(rowId)
+        if (index < 0) {
+            AppLogger.w("$TAG no station '$rowId' to move")
             return null
         }
-        val items = top.items ?: return null
-        val item = items.firstOrNull { it.mediaId == rowId } ?: return null
-        return StationSettingsTarget(item, top.mediaId, items.size)
+        if (direction.action !in rowMenu(top.mediaId, index, stationIds.size)) {
+            AppLogger.w("$TAG cannot move '$rowId' ${direction.name} in '${top.mediaId}'")
+            return null
+        }
+        return MoveTarget(rowId, top.mediaId, index + direction.step)
     }
 
     /**
@@ -389,7 +398,7 @@ class MainScreenModel(
 
     /**
      * The service's commands, sent through whichever client the screen holds, or answered false
-     * while there is none. Dialogs reach the service through it.
+     * while there is none. The settings, station and search code reach the service through it.
      */
     val serviceCommander: ServiceCommander = object : ServiceCommander {
 
@@ -530,17 +539,24 @@ class MainScreenModel(
     }
 
     private fun rowsOf(top: BrowseLevel, items: List<MediaItem>): List<RowState> {
-        val longPress = MediaId.isSortable(top.mediaId)
-        val rows = items.map { row(it, longPress) }
+        val stationIds = stationIds(items)
+        val positions = stationIds.withIndex().associate { (index, id) -> id to index }
+        val rows = items.map { item ->
+            row(item) { rowMenu(top.mediaId, positions.getValue(item.mediaId), stationIds.size) }
+        }
         val country = mCountryItem
         if (!isCountryRoot(top) || country == null) {
             return rows
         }
-        val yours = listOf(RowState.Section(SectionKind.YOUR_COUNTRY), row(country, false))
+        val yours = listOf(RowState.Section(SectionKind.YOUR_COUNTRY), row(country) { emptySet() })
         return if (rows.isEmpty()) yours else yours + RowState.Section(SectionKind.ALL_COUNTRIES) + rows
     }
 
-    private fun row(item: MediaItem, longPress: Boolean): RowState {
+    /**
+     * @param menu the row's long-press entries, asked only for a playable item, so a category
+     *   never needs a position among the node's stations.
+     */
+    private fun row(item: MediaItem, menu: () -> Set<RowAction>): RowState {
         if (item.mediaMetadata.isPlayable != true) {
             return MainScreenRows.category(item)
         }
@@ -548,8 +564,13 @@ class MainScreenModel(
             item,
             isFavorite = mTracker.isFavorite(item),
             isCurrent = mTracker.isCurrent(item.mediaId),
-            canLongPress = longPress,
+            menu = menu(),
         )
+    }
+
+    /** @return the media ids of the playable items, in the order the node lists them. */
+    private fun stationIds(items: List<MediaItem>): List<String> {
+        return items.filter { it.mediaMetadata.isPlayable == true }.map { it.mediaId }
     }
 
     private companion object {

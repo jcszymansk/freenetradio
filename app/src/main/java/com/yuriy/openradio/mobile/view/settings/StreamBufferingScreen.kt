@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.github.jcszymansk.console.design.Console
 import com.github.jcszymansk.console.design.FieldLabel
@@ -71,9 +72,10 @@ internal fun StreamBufferingScreen(state: StreamBufferingState, bounds: BufferBo
                 BufferField.entries.forEach { field ->
                     Column {
                         FieldLabel(stringResource(field.labelRes()))
-                        NumberField(
+                        MonoField(
                             state.texts[field],
                             { text -> actions.onEditBuffer(field, text) },
+                            KeyboardType.Number,
                             Modifier.testTag(SettingsTags.bufferField(field)),
                         )
                         val rule = state.errors[field]
