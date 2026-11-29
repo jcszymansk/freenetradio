@@ -32,6 +32,10 @@ import kotlinx.coroutines.launch
  * The local-station half of the library: what the add, edit and remove dialogs hand over, and
  * what reaches [DeviceLocalsStorage].
  *
+ * An add answers exactly once. A validator failure stores nothing and is the failure. A warning
+ * (a home page that could not be checked) does not stop the add and is carried on its own line
+ * under the success (fnr-fml).
+ *
  * [workDispatcher] and [callbackDispatcher] are parameters because the edit and remove paths
  * answer from a coroutine, and their default [Dispatchers.Main] has no looper to dispatch on
  * outside a device, which would leave both paths untestable anywhere but an emulator. Production
@@ -54,28 +58,29 @@ class RadioStationManagerLayerImpl(
         onSuccess: (msg: String) -> Unit,
         onFailure: (msg: String) -> Unit
     ) {
+        // The validator posts a warning before its success, so by the time the success arrives
+        // every warning is already in and can be folded into it.
+        val warnings = mutableListOf<String>()
         mRadioStationValidator.validate(
             context, rsToAdd,
             { _ ->
-                run {
-                    val radioStation = RadioStation.makeDefaultInstance(
-                        mDeviceLocalsStorage.getId()
-                    )
-                    radioStation.name = rsToAdd.name
-                    radioStation.setVariant(MediaStream.BIT_RATE_DEFAULT, rsToAdd.url)
-                    radioStation.imageUrl = rsToAdd.imageLocalUrl
-                    radioStation.homePage = rsToAdd.homePage
-                    radioStation.genre = rsToAdd.genre
-                    radioStation.country = rsToAdd.country
-                    radioStation.isLocal = true
-                    mDeviceLocalsStorage.add(radioStation)
-                    if (rsToAdd.isAddToFav) {
-                        mFavoritesStorage.add(radioStation)
-                    }
-                    onSuccess("Radio Station added successfully")
+                val radioStation = RadioStation.makeDefaultInstance(
+                    mDeviceLocalsStorage.getId()
+                )
+                radioStation.name = rsToAdd.name
+                radioStation.setVariant(MediaStream.BIT_RATE_DEFAULT, rsToAdd.url)
+                radioStation.imageUrl = rsToAdd.imageLocalUrl
+                radioStation.homePage = rsToAdd.homePage
+                radioStation.genre = rsToAdd.genre
+                radioStation.country = rsToAdd.country
+                radioStation.isLocal = true
+                mDeviceLocalsStorage.add(radioStation)
+                if (rsToAdd.isAddToFav) {
+                    mFavoritesStorage.add(radioStation)
                 }
+                onSuccess((listOf(ADDED) + warnings).joinToString(LINE_BREAK))
             },
-            { msg -> onFailure(msg) },
+            { msg -> warnings.add(msg) },
             { msg -> onFailure(msg) }
         )
     }
@@ -115,5 +120,12 @@ class RadioStationManagerLayerImpl(
             }
             mUiScope.launch { onSuccess() }
         }
+    }
+
+    private companion object {
+        const val ADDED = "Radio Station added successfully"
+
+        /** A warning goes on its own line under [ADDED]. */
+        const val LINE_BREAK = "\n"
     }
 }

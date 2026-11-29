@@ -89,19 +89,43 @@ class RadioStationManagerLayerImplTest {
     }
 
     /**
-     * Pins today's behavior, which is wrong: the station is added and the caller is told it failed.
-     * See task-038.
+     * fnr-fml (TASK-038): a station whose stream works but whose home page could not be checked is
+     * added, and the caller hears one success that names the home page problem, never a failure.
      */
     @Test
-    fun aWarnedCandidateIsReportedAsBothFailureAndSuccess() {
+    fun aWarnedCandidateIsStoredOnceAndReportedAsOneSuccessNamingTheWarning() {
         val failures = mutableListOf<String>()
         val successes = mutableListOf<String>()
 
         manager(RecordingValidator(Verdict.WARNING))
             .addRadioStation(mContext, candidate(), { successes.add(it) }, { failures.add(it) })
 
-        assertEquals(listOf(WARNED), failures)
-        assertEquals(listOf("Radio Station added successfully"), successes)
+        assertEquals(listOf("Radio Station added successfully\n$WARNED"), successes)
+        assertTrue("A warning was reported as a failure", failures.isEmpty())
+        assertEquals("A warned candidate was not stored exactly once", 1, storedStations().size)
+    }
+
+    @Test
+    fun theNoNetworkWarningIsCarriedTheSameWay() {
+        val successes = mutableListOf<String>()
+
+        manager(RecordingValidator(Verdict.WARNING, WARNED_OFFLINE))
+            .addRadioStation(mContext, candidate(), { successes.add(it) }, { })
+
+        assertEquals(listOf("Radio Station added successfully\n$WARNED_OFFLINE"), successes)
+    }
+
+    @Test
+    fun everyVerdictIsAnsweredExactlyOnce() {
+        for (verdict in Verdict.entries) {
+            val answers = mutableListOf<String>()
+
+            manager(RecordingValidator(verdict)).addRadioStation(
+                mContext, candidate(), { answers.add("success") }, { answers.add("failure") }
+            )
+
+            assertEquals("$verdict was not answered exactly once: $answers", 1, answers.size)
+        }
     }
 
     /**
@@ -317,7 +341,10 @@ class RadioStationManagerLayerImplTest {
      * Answers with a fixed verdict and remembers what it was asked about, so a test can tell the
      * difference between a manager that consults its validator and one that ignores it.
      */
-    private class RecordingValidator(private val mVerdict: Verdict) : RadioStationValidator {
+    private class RecordingValidator(
+        private val mVerdict: Verdict,
+        private val mWarning: String = WARNED,
+    ) : RadioStationValidator {
 
         val mCandidates = mutableListOf<RadioStationToAdd>()
 
@@ -332,7 +359,7 @@ class RadioStationManagerLayerImplTest {
                 Verdict.SUCCESS -> onSuccess("Radio Station validated successfully")
 
                 Verdict.WARNING -> {
-                    onWarning(WARNED)
+                    onWarning(mWarning)
                     onSuccess("Radio Station validated successfully")
                 }
 
@@ -377,5 +404,7 @@ class RadioStationManagerLayerImplTest {
         const val REJECTED = "Radio Station's stream is invalid"
 
         const val WARNED = "Radio Station's home page is invalid"
+
+        const val WARNED_OFFLINE = "No network connection, Radio Station's home page can not be checked"
     }
 }
