@@ -43,15 +43,12 @@
     <string name="add_to_fav_string">Add to Favorites</string>
     <string name="edit_station_dialog_title">Edit Radio Station</string>
     <string name="edit_station_dialog_button_label">Edit</string>
-    <string name="equalizer_presets_label">System presets:</string>
     <string name="eq_not_available">Equalizer is not available</string>
     <string name="main_menu_about">About</string>
     <string name="main_menu_sleep_timer">Sleep Timer</string>
     <string name="min_buffer_greater_max_buffer">Min Buffer is greater than Max Buffer</string>
     <string name="play_buffer_greater_min_buffer">Play Buffer is greater than Min Buffer</string>
     <string name="play_re_buffer_greater_min_buffer">Play Re-Buffer is greater than Min Buffer</string>
-    <string name="date_lbl">Date</string>
-    <string name="time_lbl">Time</string>
     <string name="empty_search_msg">Empty Search Query</string>
     <item type="id" name="imageUpdated" />
     <item type="id" name="imageId" />

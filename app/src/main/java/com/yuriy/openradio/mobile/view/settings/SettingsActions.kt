@@ -22,10 +22,28 @@ import com.yuriy.openradio.shared.presenter.settings.BufferField
 import java.io.File
 
 /**
+ * What the sleep timer's platform pickers report: a date or a time set, or the picker closed
+ * without one.
+ */
+interface TimerPickerActions {
+
+    /**
+     * Sets the day the timer stops at. [month] counts from 0, as [java.util.Calendar] does.
+     */
+    fun onDateSet(year: Int, month: Int, day: Int)
+
+    /** Sets the time the timer stops at, with [hourOfDay] on the 24-hour clock. */
+    fun onTimeSet(hourOfDay: Int, minute: Int)
+
+    /** Closes the picker without changing the time. */
+    fun onPickerClosed()
+}
+
+/**
  * What the settings screens' controls ask for, which `SettingsPlatform` answers and screenshot
  * tests answer with nothing.
  */
-interface SettingsActions {
+interface SettingsActions : TimerPickerActions {
 
     fun onBack()
 
@@ -80,6 +98,14 @@ interface SettingsActions {
     fun onCreateReport()
 
     fun onOpenLink(url: String)
+
+    fun onChoosePreset(index: Int)
+
+    fun onSleepTimer(on: Boolean)
+
+    fun onOpenDatePicker()
+
+    fun onOpenTimePicker()
 }
 
 /**

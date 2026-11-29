@@ -35,7 +35,9 @@ import com.yuriy.openradio.shared.model.storage.LocationStorage
 import com.yuriy.openradio.shared.model.storage.NetworkSettingsStorage
 import com.yuriy.openradio.shared.model.storage.StorageManagerLayer
 import com.yuriy.openradio.shared.model.storage.StorageManagerLayerImpl
+import com.yuriy.openradio.shared.model.timer.SleepTimerModel
 import com.yuriy.openradio.shared.permission.PermissionChecker
+import com.yuriy.openradio.shared.presenter.eq.EqualizerModel
 import com.yuriy.openradio.shared.presenter.main.CountrySetting
 import com.yuriy.openradio.shared.presenter.main.CountrySettingImpl
 import com.yuriy.openradio.shared.presenter.main.FavoriteLookup
@@ -55,6 +57,7 @@ import com.yuriy.openradio.shared.presenter.settings.StreamBufferingModel
 import com.yuriy.openradio.shared.presenter.settings.UserAgentModel
 import com.yuriy.openradio.shared.presenter.settings.aboutRows
 import com.yuriy.openradio.shared.presenter.settings.appVersion
+import com.yuriy.openradio.shared.presenter.timer.SleepTimerScreenModel
 import com.yuriy.openradio.shared.service.location.LocationService
 import com.yuriy.openradio.shared.utils.AppUtils
 import com.yuriy.openradio.shared.view.dialog.AddEditStationDialogPresenter
@@ -63,9 +66,6 @@ import com.yuriy.openradio.shared.view.dialog.BaseAddEditStationDialog
 import com.yuriy.openradio.shared.view.dialog.EditStationDialog
 import com.yuriy.openradio.shared.view.dialog.EditStationPresenter
 import com.yuriy.openradio.shared.view.dialog.EditStationPresenterImpl
-import com.yuriy.openradio.shared.view.dialog.EqualizerDialog
-import com.yuriy.openradio.shared.view.dialog.EqualizerPresenter
-import com.yuriy.openradio.shared.view.dialog.EqualizerPresenterImpl
 import com.yuriy.openradio.shared.view.dialog.RemoveStationDialog
 import com.yuriy.openradio.shared.view.dialog.RemoveStationDialogPresenter
 import com.yuriy.openradio.shared.view.dialog.RemoveStationDialogPresenterImpl
@@ -78,12 +78,11 @@ object DependencyRegistryCommonUi :
     NetworkLayerDependency, LocationStorageDependency, FavoritesStorageDependency,
     DeviceLocalsStorageDependency, EqualizerLayerDependency, RadioStationManagerLayerDependency,
     NetworkSettingsStorageDependency, SourcesLayerDependency,
-    LatestRadioStationStorageDependency {
+    LatestRadioStationStorageDependency, SleepTimerModelDependency {
 
     private const val MAIN_SCREEN_CLIENT = "MainScreen"
 
     private lateinit var sEditStationPresenter: EditStationPresenter
-    private lateinit var sEqualizerPresenter: EqualizerPresenter
     private lateinit var sRemoveStationDialogPresenter: RemoveStationDialogPresenter
     private lateinit var sAddEditStationDialogPresenter: AddEditStationDialogPresenter
     private lateinit var sStorageManagerLayer: StorageManagerLayer
@@ -102,6 +101,7 @@ object DependencyRegistryCommonUi :
     private lateinit var sLatestRadioStationStorage: LatestRadioStationStorage
     private lateinit var sSettingsModels: SettingsModels
     private lateinit var sScreenClose: ScreenClose
+    private lateinit var sSleepTimerModel: SleepTimerModel
 
     @Volatile
     private var sInit = AtomicBoolean(false)
@@ -123,6 +123,7 @@ object DependencyRegistryCommonUi :
         DependencyRegistryCommon.injectNetworkSettingsStorage(this)
         DependencyRegistryCommon.injectSourcesLayer(this)
         DependencyRegistryCommon.injectLatestRadioStationStorage(this)
+        DependencyRegistryCommon.injectSleepTimerModel(this)
         sLoggingLayer = LoggingLayerImpl(context)
         val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         val nowPlaying = NowPlayingTracker(
@@ -148,7 +149,6 @@ object DependencyRegistryCommonUi :
             sFavoritesStorage,
             sDeviceLocalsStorage
         )
-        sEqualizerPresenter = EqualizerPresenterImpl(sEqualizerLayer)
         sRemoveStationDialogPresenter = RemoveStationDialogPresenterImpl(
             context,
             sRadioStationManagerLayer
@@ -198,7 +198,9 @@ object DependencyRegistryCommonUi :
             transfers = StationTransferModel(
                 StationFilesImpl(context, sFileStoraManager), notices, uiScope
             ),
-            about = aboutRows(version, MediaLibraryInfo.VERSION)
+            about = aboutRows(version, MediaLibraryInfo.VERSION),
+            equalizer = EqualizerModel(sEqualizerLayer, screens),
+            sleepTimer = SleepTimerScreenModel(sSleepTimerModel, screens, notices),
         )
         // Closing the app (the notification's close action, the sleep timer) must not leave a
         // settings screen to open on next time, as it leaves no tab drilled down.
@@ -246,6 +248,10 @@ object DependencyRegistryCommonUi :
         sLatestRadioStationStorage = latestRadioStationStorage
     }
 
+    override fun configureWith(sleepTimerModel: SleepTimerModel) {
+        sSleepTimerModel = sleepTimerModel
+    }
+
     fun injectMainScreenModel(dependency: MainScreenModelDependency) {
         dependency.configureWith(sMainScreenModel)
     }
@@ -280,10 +286,6 @@ object DependencyRegistryCommonUi :
 
     fun inject(dependency: EditStationDialog) {
         dependency.configureWith(sEditStationPresenter)
-    }
-
-    fun inject(dependency: EqualizerDialog) {
-        dependency.configureWith(sEqualizerPresenter)
     }
 
     fun inject(dependency: RemoveStationDialog) {

@@ -21,7 +21,7 @@ import com.yuriy.openradio.mobile.R
 import com.yuriy.openradio.shared.R as SharedR
 
 /**
- * Now playing's overflow menu, in screen order. Sleep timer and Equalizer open the dialogs the
+ * Now playing's overflow menu, in screen order. Sleep timer and Equalizer open the screens the
  * main screen's overflow opens, under the same labels.
  *
  * @param needsStreamUrl offered only for a station with a stream URL.

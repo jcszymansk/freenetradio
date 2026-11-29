@@ -61,12 +61,25 @@ object SettingsTags {
     const val CREATE_REPORT = "settings.diagnostics.create"
     const val ABOUT_SCREEN = "settings.about"
     const val ABOUT_TABLE = "settings.about.table"
+    const val SLEEP_TIMER_SCREEN = "settings.sleepTimer"
+    const val SLEEP_TIMER_SWITCH = "settings.sleepTimer.switch"
+    const val SLEEP_TIMER_DATE = "settings.sleepTimer.date"
+    const val SLEEP_TIMER_TIME = "settings.sleepTimer.time"
+    const val EQUALIZER_SCREEN = "settings.equalizer"
+    const val EQUALIZER_NOT_AVAILABLE = "settings.equalizer.notAvailable"
+    const val EQUALIZER_BANDS = "settings.equalizer.bands"
 
     /**
      * An option of the choice sub-screen; [key] is the option's stable key, an enum name or a
      * country code.
      */
     fun choice(key: String): String = "settings.choice.option.$key"
+
+    /**
+     * The key of the equaliser preset at [index] on its choice screen; preset names need not be
+     * unique.
+     */
+    fun presetKey(index: Int): String = "preset.$index"
 
     fun bufferField(field: BufferField): String = "settings.buffering.field.${field.name}"
 

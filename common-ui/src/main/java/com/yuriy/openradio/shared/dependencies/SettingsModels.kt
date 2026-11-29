@@ -16,6 +16,7 @@
 
 package com.yuriy.openradio.shared.dependencies
 
+import com.yuriy.openradio.shared.presenter.eq.EqualizerModel
 import com.yuriy.openradio.shared.presenter.screen.ScreenStack
 import com.yuriy.openradio.shared.presenter.settings.AboutRow
 import com.yuriy.openradio.shared.presenter.settings.DiagnosticsModel
@@ -24,10 +25,12 @@ import com.yuriy.openradio.shared.presenter.settings.SourceChoiceModel
 import com.yuriy.openradio.shared.presenter.settings.StationTransferModel
 import com.yuriy.openradio.shared.presenter.settings.StreamBufferingModel
 import com.yuriy.openradio.shared.presenter.settings.UserAgentModel
+import com.yuriy.openradio.shared.presenter.timer.SleepTimerScreenModel
 
 /**
- * The screen stack and the state holders of every settings screen, built once by the registry so
- * they outlive the activity as the main screen's model does.
+ * The screen stack and the state holders of every settings screen, the sleep timer and the
+ * equalizer, built once by the registry so they outlive the activity as the main screen's model
+ * does.
  */
 class SettingsModels(
     val screens: ScreenStack,
@@ -38,6 +41,8 @@ class SettingsModels(
     val diagnostics: DiagnosticsModel,
     val transfers: StationTransferModel,
     val about: List<AboutRow>,
+    val equalizer: EqualizerModel,
+    val sleepTimer: SleepTimerScreenModel,
 )
 
 /**

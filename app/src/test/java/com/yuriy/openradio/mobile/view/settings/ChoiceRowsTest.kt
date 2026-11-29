@@ -18,6 +18,7 @@ package com.yuriy.openradio.mobile.view.settings
 
 import com.yuriy.openradio.shared.model.source.Source
 import com.yuriy.openradio.shared.model.storage.StartPlayback
+import com.yuriy.openradio.shared.presenter.eq.EqualizerScreenState
 import com.yuriy.openradio.shared.presenter.settings.SourceChoiceState
 import com.yuriy.openradio.shared.service.location.Country
 import org.junit.Assert.assertEquals
@@ -72,5 +73,23 @@ class ChoiceRowsTest {
 
         assertEquals(1, firstShown(listOf(unselected, selected)))
         assertEquals(0, firstShown(listOf(unselected, unselected)))
+    }
+
+    @Test
+    fun presetsAreListedInOrderKeyedByIndexWithTheCurrentOneSelected() {
+        val state = EqualizerScreenState.Available(
+            presets = listOf("Normal", "Rock", "Rock"),
+            current = 1,
+            bands = emptyList(),
+        )
+
+        assertEquals(
+            listOf(
+                ChoiceRow("preset.0", "Normal", detail = null, selected = false),
+                ChoiceRow("preset.1", "Rock", detail = null, selected = true),
+                ChoiceRow("preset.2", "Rock", detail = null, selected = false),
+            ),
+            presetRows(state),
+        )
     }
 }
