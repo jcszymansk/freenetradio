@@ -1,0 +1,67 @@
+/*
+ * Copyright 2026 The "FreeNetRadio" Project.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.yuriy.openradio.mobile.view.station
+
+import com.yuriy.openradio.mobile.view.settings.ChoiceRow
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * The rows a station form's COUNTRY or GENRE choice screen offers, and what its indices mean.
+ */
+class StationChoiceRowsTest {
+
+    @Test
+    fun noneComesFirstAndIsSelectedWhileTheFieldIsEmpty() {
+        assertEquals(
+            listOf(
+                ChoiceRow(StationTags.NONE_KEY, "None", detail = null, selected = true),
+                ChoiceRow("Jazz", "Jazz", detail = null, selected = false),
+                ChoiceRow("Pop", "Pop", detail = null, selected = false),
+            ),
+            stationChoiceRows(GENRES, "", "None"),
+        )
+    }
+
+    @Test
+    fun theFieldsValueIsSelected() {
+        assertEquals(
+            listOf(false, false, true),
+            stationChoiceRows(GENRES, "Pop", "None").map { it.selected },
+        )
+    }
+
+    @Test
+    fun aStoredValueTheListDoesNotHoldSelectsNoRow() {
+        assertEquals(
+            listOf(false, false, false),
+            stationChoiceRows(GENRES, "Retro", "None").map { it.selected },
+        )
+    }
+
+    @Test
+    fun theFirstRowStandsForNoneAndTheOthersForTheirOption() {
+        assertEquals("", stationChoiceValue(GENRES, 0))
+        assertEquals("Jazz", stationChoiceValue(GENRES, 1))
+        assertEquals("Pop", stationChoiceValue(GENRES, 2))
+    }
+
+    private companion object {
+
+        private val GENRES = listOf("Jazz", "Pop")
+    }
+}

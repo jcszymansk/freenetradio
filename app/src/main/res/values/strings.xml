@@ -106,4 +106,22 @@
     <string name="about_key_swipe">Swipe</string>
     <string name="about_key_fonts">Fonts</string>
     <string name="main_menu_settings">Settings</string>
+    <string name="station_menu_edit">Edit</string>
+    <string name="station_menu_remove">Remove</string>
+    <string name="station_menu_move_up">Move up</string>
+    <string name="station_menu_move_down">Move down</string>
+    <string name="station_remove_question">Remove %1$s?</string>
+    <string name="station_remove_cancel">Cancel</string>
+    <string name="station_form_add">Add station</string>
+    <string name="station_form_edit">Edit station</string>
+    <string name="station_form_name">Name</string>
+    <string name="station_form_stream_url">Stream URL</string>
+    <string name="station_form_home_page">Home page</string>
+    <string name="station_form_image">Image</string>
+    <string name="station_form_country">Country</string>
+    <string name="station_form_genre">Genre</string>
+    <string name="station_form_add_to_favourites">Add to favourites</string>
+    <string name="station_form_none">None</string>
+    <string name="station_form_enter_name">Enter a name</string>
+    <string name="station_form_enter_stream_url">Enter a stream URL</string>
 </resources>

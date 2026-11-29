@@ -37,12 +37,18 @@ import com.github.jcszymansk.console.design.ConsoleDimens
 import com.github.jcszymansk.console.design.ConsoleShapes
 
 /**
- * `ConsoleTextField(mono = true, singleLine = true)` with a numeric keyboard, drawn from the same
- * tokens because `ConsoleTextField` takes no keyboard options and nothing under console-design
- * may change in this build. It goes once `ConsoleTextField` takes keyboard options (Decision 10).
+ * `ConsoleTextField(mono = true, singleLine = true)` with the keyboard [keyboardType], drawn from
+ * the same tokens because `ConsoleTextField` takes no keyboard options and nothing under
+ * console-design may change here: numbers for the buffering values, the URI keyboard for a
+ * station's addresses. It goes once `ConsoleTextField` takes keyboard options.
  */
 @Composable
-internal fun NumberField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun MonoField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    keyboardType: KeyboardType,
+    modifier: Modifier = Modifier,
+) {
     val c = Console.colors
     val style = Console.type.data.copy(fontWeight = Console.type.body.fontWeight).copy(color = c.text)
     BasicTextField(
@@ -51,7 +57,7 @@ internal fun NumberField(value: String, onValueChange: (String) -> Unit, modifie
         textStyle = style,
         singleLine = true,
         cursorBrush = SolidColor(c.accent),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
             Row(
