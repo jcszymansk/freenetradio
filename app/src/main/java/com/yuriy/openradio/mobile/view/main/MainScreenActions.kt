@@ -16,6 +16,7 @@
 
 package com.yuriy.openradio.mobile.view.main
 
+import com.yuriy.openradio.shared.presenter.main.RowAction
 import com.yuriy.openradio.shared.presenter.main.ScrollPosition
 import com.yuriy.openradio.shared.presenter.main.Tab
 
@@ -29,7 +30,8 @@ interface MainScreenActions {
     fun onSearch()
     fun onOverflow(item: OverflowItem)
     fun onRowClick(rowId: String)
-    fun onRowLongClick(rowId: String)
+    /** An entry of the long-press menu of the station row [rowId] was chosen. */
+    fun onRowAction(rowId: String, action: RowAction)
     fun onFavoriteClick(rowId: String)
     fun onLoadMore()
     fun onRetry()

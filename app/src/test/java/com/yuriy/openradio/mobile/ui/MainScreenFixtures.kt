@@ -101,6 +101,71 @@ internal object MainScreenFixtures {
                 ),
             ),
         ),
+        "mine_menu" to state(
+            Tab.MINE,
+            ListContent.Loaded(
+                listOf(
+                    station(
+                        "m1",
+                        "Radio Kampus",
+                        "PL",
+                        "MP3",
+                        128,
+                        menu = setOf(RowAction.EDIT, RowAction.REMOVE, RowAction.MOVE_DOWN),
+                    ),
+                    station(
+                        "m2",
+                        "Home stream",
+                        "",
+                        "",
+                        0,
+                        menu = RowAction.entries.toSet(),
+                    ),
+                    station(
+                        "m3",
+                        "Jazz at night",
+                        "PL",
+                        "AAC",
+                        96,
+                        menu = setOf(RowAction.EDIT, RowAction.REMOVE, RowAction.MOVE_UP),
+                    ),
+                ),
+            ),
+        ),
+        "fav_menu" to state(
+            Tab.FAV,
+            ListContent.Loaded(
+                listOf(
+                    station(
+                        "f1",
+                        "Arrow Classic Rock",
+                        "NL",
+                        "MP3",
+                        192,
+                        favorite = true,
+                        menu = setOf(RowAction.MOVE_DOWN),
+                    ),
+                    station(
+                        "f2",
+                        "ROCKANTENNE Alternative",
+                        "DE",
+                        "MP3",
+                        128,
+                        favorite = true,
+                        menu = setOf(RowAction.MOVE_UP, RowAction.MOVE_DOWN),
+                    ),
+                    station(
+                        "f3",
+                        "Radio Kampus",
+                        "PL",
+                        "MP3",
+                        128,
+                        favorite = true,
+                        menu = setOf(RowAction.MOVE_UP),
+                    ),
+                ),
+            ),
+        ),
         "new_loaded" to state(Tab.NEW, ListContent.Loaded(reference.drop(5).map { (it as RowState.Station).copy(isCurrent = false) })),
         "genre_loaded" to state(
             Tab.GENRE,
@@ -130,7 +195,7 @@ internal object MainScreenFixtures {
         override fun onSearch() = Unit
         override fun onOverflow(item: OverflowItem) = Unit
         override fun onRowClick(rowId: String) = Unit
-        override fun onRowLongClick(rowId: String) = Unit
+        override fun onRowAction(rowId: String, action: RowAction) = Unit
         override fun onFavoriteClick(rowId: String) = Unit
         override fun onLoadMore() = Unit
         override fun onRetry() = Unit
