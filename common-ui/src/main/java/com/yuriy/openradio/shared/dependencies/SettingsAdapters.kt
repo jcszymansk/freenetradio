@@ -35,6 +35,7 @@ import com.yuriy.openradio.shared.presenter.settings.Notice
 import com.yuriy.openradio.shared.presenter.settings.SettingsNotices
 import com.yuriy.openradio.shared.presenter.settings.StationFiles
 import com.yuriy.openradio.shared.presenter.settings.UserAgentStore
+import com.yuriy.openradio.shared.presenter.station.StationNotices
 import com.yuriy.openradio.shared.service.OpenRadioService
 import com.yuriy.openradio.shared.utils.AppLogger
 import com.yuriy.openradio.shared.utils.AppUtils
@@ -152,5 +153,13 @@ class ToastNotices(private val mContext: Context) : SettingsNotices {
             Notice.FAILURE -> R.string.failure
         }
         SafeToast.showAnyThread(mContext, mContext.getString(text))
+    }
+}
+
+/** Shows a station save's answer as a toast, as the station dialogs did. */
+class ToastStationNotices(private val mContext: Context) : StationNotices {
+
+    override fun show(text: String) {
+        SafeToast.showAnyThread(mContext, text)
     }
 }

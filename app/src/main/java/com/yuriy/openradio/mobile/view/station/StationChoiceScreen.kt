@@ -22,6 +22,7 @@ import com.yuriy.openradio.mobile.R
 import com.yuriy.openradio.mobile.view.settings.ChoiceRow
 import com.yuriy.openradio.mobile.view.settings.ChoiceScreen
 import com.yuriy.openradio.shared.presenter.station.StationChoiceField
+import com.yuriy.openradio.shared.presenter.station.StationFormState
 
 /**
  * The rows a station form's choice screen offers: None first, then one row per option in list
@@ -63,4 +64,12 @@ internal fun StationChoiceScreen(
 private fun StationChoiceField.titleRes(): Int = when (this) {
     StationChoiceField.COUNTRY -> R.string.station_form_country
     StationChoiceField.GENRE -> R.string.station_form_genre
+}
+
+/**
+ * The value of the field in the form, "" for None.
+ */
+internal fun StationFormState.choiceValue(field: StationChoiceField): String = when (field) {
+    StationChoiceField.COUNTRY -> country
+    StationChoiceField.GENRE -> genre
 }

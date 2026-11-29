@@ -30,6 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.github.jcszymansk.console.design.PrimaryButton
 import com.yuriy.openradio.mobile.R
+import com.yuriy.openradio.mobile.view.station.StationChoiceScreen
+import com.yuriy.openradio.mobile.view.station.StationFormActions
+import com.yuriy.openradio.mobile.view.station.StationFormScreen
+import com.yuriy.openradio.mobile.view.station.choiceValue
 import com.yuriy.openradio.shared.dependencies.SettingsModels
 import com.yuriy.openradio.shared.model.storage.StartPlayback
 import com.yuriy.openradio.shared.presenter.screen.ChoiceKind
@@ -37,10 +41,16 @@ import com.yuriy.openradio.shared.presenter.screen.Destination
 import com.yuriy.openradio.shared.R as SharedR
 
 /**
- * The screen of [destination], rendered from its state holder in [models].
+ * The screen of [destination], rendered from its state holder in [models]. The settings screens
+ * answer [actions], the station form and its choice screens [stationActions].
  */
 @Composable
-internal fun DestinationScreen(destination: Destination, models: SettingsModels, actions: SettingsActions) {
+internal fun DestinationScreen(
+    destination: Destination,
+    models: SettingsModels,
+    actions: SettingsActions,
+    stationActions: StationFormActions,
+) {
     when (destination) {
         Destination.Settings -> {
             val state by models.settings.state.collectAsState()
@@ -83,6 +93,21 @@ internal fun DestinationScreen(destination: Destination, models: SettingsModels,
         Destination.Equalizer -> {
             val state by models.equalizer.state.collectAsState()
             EqualizerScreen(state, actions)
+        }
+
+        is Destination.StationForm -> {
+            val state by models.stationForm.state.collectAsState()
+            StationFormScreen(state, stationActions)
+        }
+
+        is Destination.StationChoice -> {
+            val state by models.stationForm.state.collectAsState()
+            StationChoiceScreen(
+                destination.field,
+                models.stationForm.options(destination.field),
+                state.choiceValue(destination.field),
+                stationActions,
+            )
         }
     }
 }

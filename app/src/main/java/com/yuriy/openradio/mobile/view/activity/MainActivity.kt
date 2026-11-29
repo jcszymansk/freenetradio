@@ -91,6 +91,7 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
     private lateinit var mScreenClose: ScreenClose
     private lateinit var mPlatform: MainScreenPlatform
     private lateinit var mSettingsPlatform: SettingsPlatform
+    private lateinit var mStationPlatform: StationPlatform
     private lateinit var mPlayerPlatform: NowPlayingPlatform
 
     override fun configureWith(model: MainScreenModel) {
@@ -142,6 +143,7 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
         val playerArtworkCache = ArtworkCache.forProvider(applicationContext, with(density) { ARTWORK_HEIGHT.roundToPx() })
         mPlatform = MainScreenPlatform(this, mScreenClose, mCountrySetting, mSleepTimerModel, listOf(artworkCache, playerArtworkCache))
         mSettingsPlatform = SettingsPlatform(this, mSettings, mFileStoreManager)
+        mStationPlatform = StationPlatform(this, mSettings.stationForm)
         mPlayerPlatform = NowPlayingPlatform(this)
         mPlatform.attach()
         mModel.start()
@@ -170,7 +172,7 @@ class MainActivity : AppCompatActivity(), MainScreenModelDependency, CountrySett
                     val top = destination
                     val nowPlaying = state.nowPlaying
                     when {
-                        top != null -> DestinationScreen(top, mSettings, mSettingsPlatform)
+                        top != null -> DestinationScreen(top, mSettings, mSettingsPlatform, mStationPlatform)
                         state.playerScreen != PlayerScreen.NONE && nowPlaying != null ->
                             NowPlayingScreen(nowPlaying, state.playerScreen, this@MainActivity)
                         else -> MainScreen(state, this@MainActivity)

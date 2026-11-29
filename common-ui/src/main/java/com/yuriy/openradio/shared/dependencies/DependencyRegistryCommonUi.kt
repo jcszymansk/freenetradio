@@ -24,6 +24,7 @@ import com.yuriy.openradio.shared.model.eq.EqualizerLayer
 import com.yuriy.openradio.shared.model.logging.LoggingLayer
 import com.yuriy.openradio.shared.model.logging.LoggingLayerImpl
 import com.yuriy.openradio.shared.model.media.MediaResourcesManager
+import com.yuriy.openradio.shared.model.media.RadioStation
 import com.yuriy.openradio.shared.model.media.RadioStationManagerLayer
 import com.yuriy.openradio.shared.model.net.NetworkLayer
 import com.yuriy.openradio.shared.model.source.SourcesLayer
@@ -57,7 +58,10 @@ import com.yuriy.openradio.shared.presenter.settings.StreamBufferingModel
 import com.yuriy.openradio.shared.presenter.settings.UserAgentModel
 import com.yuriy.openradio.shared.presenter.settings.aboutRows
 import com.yuriy.openradio.shared.presenter.settings.appVersion
+import com.yuriy.openradio.shared.presenter.station.ImagePermission
+import com.yuriy.openradio.shared.presenter.station.LocalStations
 import com.yuriy.openradio.shared.presenter.station.StationActionsModel
+import com.yuriy.openradio.shared.presenter.station.StationFormModel
 import com.yuriy.openradio.shared.presenter.timer.SleepTimerScreenModel
 import com.yuriy.openradio.shared.service.location.LocationService
 import com.yuriy.openradio.shared.utils.AppUtils
@@ -207,6 +211,25 @@ object DependencyRegistryCommonUi :
                 sRadioStationManagerLayer,
                 sMainScreenModel.serviceCommander,
                 sMainScreenModel,
+                uiScope
+            ),
+            stationForm = StationFormModel(
+                context,
+                sRadioStationManagerLayer,
+                object : LocalStations {
+                    override fun station(mediaId: String): RadioStation =
+                        sDeviceLocalsStorage[mediaId]
+
+                    override fun isFavorite(station: RadioStation): Boolean =
+                        sFavoritesStorage.isFavorite(station)
+                },
+                sMainScreenModel.serviceCommander,
+                screens,
+                notices,
+                ToastStationNotices(context),
+                ImagePermission { !PermissionChecker.isExternalStorageGranted(context) },
+                LocationService.COUNTRY_CODE_TO_NAME.values.sorted().distinct(),
+                AppUtils.predefinedCategories().toList(),
                 uiScope
             ),
         )

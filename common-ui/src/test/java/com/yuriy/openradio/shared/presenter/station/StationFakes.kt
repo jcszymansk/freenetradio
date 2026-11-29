@@ -19,8 +19,11 @@ package com.yuriy.openradio.shared.presenter.station
 import android.content.Context
 import android.os.Bundle
 import com.yuriy.openradio.shared.model.ServiceCommander
+import com.yuriy.openradio.shared.model.media.MediaStream
+import com.yuriy.openradio.shared.model.media.RadioStation
 import com.yuriy.openradio.shared.model.media.RadioStationManagerLayer
 import com.yuriy.openradio.shared.model.media.RadioStationToAdd
+import com.yuriy.openradio.shared.model.media.setVariant
 
 /**
  * Records the station edits and removals it is asked for and answers a removal only when the test
@@ -99,4 +102,59 @@ internal class LoggingCommander(private val events: MutableList<String>) : Servi
     ): Boolean {
         return sendCommand(command, parameters)
     }
+}
+
+/**
+ * The user's own stations as the form reads them: [stations] by media id, and [favorites] by
+ * media id.
+ */
+internal class FakeLocalStations : LocalStations {
+
+    val stations: MutableMap<String, RadioStation> = mutableMapOf()
+
+    val favorites: MutableSet<String> = mutableSetOf()
+
+    override fun station(mediaId: String): RadioStation =
+        stations[mediaId] ?: RadioStation.INVALID_INSTANCE
+
+    override fun isFavorite(station: RadioStation): Boolean = station.id in favorites
+}
+
+/** A [StationNotices] that records every text, in order. */
+internal class RecordingTexts : StationNotices {
+
+    val shown: MutableList<String> = mutableListOf()
+
+    override fun show(text: String) {
+        shown += text
+    }
+}
+
+/** An [ImagePermission] that answers [required]. */
+internal class FakeImagePermission(var required: Boolean = false) : ImagePermission {
+
+    override fun isRequired(): Boolean = required
+}
+
+/**
+ * A local station stored the way `RadioStationManagerLayerImpl.addRadioStation` stores one.
+ */
+internal fun localStation(
+    id: String,
+    name: String,
+    url: String,
+    homePage: String = "",
+    image: String = "",
+    country: String = "",
+    genre: String = "",
+): RadioStation {
+    val station = RadioStation.makeDefaultInstance(id)
+    station.name = name
+    station.setVariant(MediaStream.BIT_RATE_DEFAULT, url)
+    station.homePage = homePage
+    station.imageUrl = image
+    station.country = country
+    station.genre = genre
+    station.isLocal = true
+    return station
 }

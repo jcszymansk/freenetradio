@@ -17,6 +17,8 @@
 package com.yuriy.openradio.mobile.view.station
 
 import com.yuriy.openradio.mobile.view.settings.ChoiceRow
+import com.yuriy.openradio.shared.presenter.station.StationChoiceField
+import com.yuriy.openradio.shared.presenter.station.StationFormState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -62,6 +64,15 @@ class StationChoiceRowsTest {
         assertEquals("", stationChoiceValue(GENRES, 0))
         assertEquals("Jazz", stationChoiceValue(GENRES, 1))
         assertEquals("Pop", stationChoiceValue(GENRES, 2))
+    }
+
+    /** Each choice screen shows the value of its own field. */
+    @Test
+    fun aChoiceScreenShowsTheValueOfItsOwnField() {
+        val state = StationFormState(country = "Poland", genre = "Jazz")
+
+        assertEquals("Poland", state.choiceValue(StationChoiceField.COUNTRY))
+        assertEquals("Jazz", state.choiceValue(StationChoiceField.GENRE))
     }
 
     private companion object {
