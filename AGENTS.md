@@ -48,6 +48,11 @@ pure-core class, fails `verifyPureCoreCoverage` until `gradle/pure-core-coverage
 excludes it with a rule. Smaller classes and classes in packages with nothing listed are not
 checked, so those still have to be judged by reading; `doc/testing-roadmap.md` has the rules.
 
+Never run `verifyPureCoreCoverage` (or `check`) in the same Gradle call as a `--tests` filter. The
+filtered run replaces the module's JaCoCo data with that one test class, so the gate measures every
+other class at 0 % and fails whatever the change does. Run the filtered tests and
+`./gradlew :<module>:testDebugUnitTest verifyPureCoreCoverage` as two separate commands.
+
 Instrumented tests must run with emulator networking disabled, against a device that is not
 carrying application data from earlier use:
 
