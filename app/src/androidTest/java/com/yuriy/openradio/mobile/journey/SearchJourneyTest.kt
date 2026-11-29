@@ -148,8 +148,8 @@ class SearchJourneyTest {
 
     /**
      * Back closes the player screen before the field, so the text is still there when the field
-     * comes back. The keyboard stays down after the player closes: the field asks for focus again
-     * and the text is read through semantics, not the keyboard.
+     * comes back. The text is read through semantics, so the test holds whatever the keyboard does
+     * when the field returns.
      */
     @Test
     fun theTextOutlivesNowPlayingOpenedOverTheField() {
