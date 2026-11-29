@@ -65,15 +65,6 @@ import com.yuriy.openradio.shared.presenter.station.StationFormModel
 import com.yuriy.openradio.shared.presenter.timer.SleepTimerScreenModel
 import com.yuriy.openradio.shared.service.location.LocationService
 import com.yuriy.openradio.shared.utils.AppUtils
-import com.yuriy.openradio.shared.view.dialog.AddEditStationDialogPresenter
-import com.yuriy.openradio.shared.view.dialog.AddEditStationDialogPresenterImpl
-import com.yuriy.openradio.shared.view.dialog.BaseAddEditStationDialog
-import com.yuriy.openradio.shared.view.dialog.EditStationDialog
-import com.yuriy.openradio.shared.view.dialog.EditStationPresenter
-import com.yuriy.openradio.shared.view.dialog.EditStationPresenterImpl
-import com.yuriy.openradio.shared.view.dialog.RemoveStationDialog
-import com.yuriy.openradio.shared.view.dialog.RemoveStationDialogPresenter
-import com.yuriy.openradio.shared.view.dialog.RemoveStationDialogPresenterImpl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,9 +78,6 @@ object DependencyRegistryCommonUi :
 
     private const val MAIN_SCREEN_CLIENT = "MainScreen"
 
-    private lateinit var sEditStationPresenter: EditStationPresenter
-    private lateinit var sRemoveStationDialogPresenter: RemoveStationDialogPresenter
-    private lateinit var sAddEditStationDialogPresenter: AddEditStationDialogPresenter
     private lateinit var sStorageManagerLayer: StorageManagerLayer
     private lateinit var sNetworkLayer: NetworkLayer
     private lateinit var sLocationStorage: LocationStorage
@@ -146,21 +134,9 @@ object DependencyRegistryCommonUi :
             uiScope
         )
         sCountrySetting = CountrySettingImpl(sLocationStorage, sMainScreenModel, uiScope)
-        sEditStationPresenter = EditStationPresenterImpl(
-            sFavoritesStorage,
-            sDeviceLocalsStorage
-        )
         sStorageManagerLayer = StorageManagerLayerImpl(
             sFavoritesStorage,
             sDeviceLocalsStorage
-        )
-        sRemoveStationDialogPresenter = RemoveStationDialogPresenterImpl(
-            context,
-            sRadioStationManagerLayer
-        )
-        sAddEditStationDialogPresenter = AddEditStationDialogPresenterImpl(
-            context,
-            sRadioStationManagerLayer
         )
         sFileStoraManager = FileStoreManager()
 
@@ -291,10 +267,6 @@ object DependencyRegistryCommonUi :
         dependency.configureWith(sMainScreenModel)
     }
 
-    fun injectBrowseReload(dependency: BrowseReloadDependency) {
-        dependency.configureWith(sMainScreenModel)
-    }
-
     fun injectSettingsModels(dependency: SettingsModelsDependency) {
         dependency.configureWith(sSettingsModels)
     }
@@ -313,21 +285,5 @@ object DependencyRegistryCommonUi :
 
     fun injectFileStoreManager(dependency: FileStoreManagerDependency) {
         dependency.configureWith(sFileStoraManager)
-    }
-
-    fun inject(dependency: EditStationDialog) {
-        dependency.configureWith(sEditStationPresenter)
-    }
-
-    fun inject(dependency: RemoveStationDialog) {
-        dependency.configureWith(sRemoveStationDialogPresenter)
-    }
-
-    fun inject(dependency: BaseAddEditStationDialog) {
-        dependency.configureWith(sAddEditStationDialogPresenter)
-    }
-
-    fun injectServiceCommander(dependency: ServiceCommanderDependency) {
-        dependency.configureWith(sMainScreenModel.serviceCommander)
     }
 }

@@ -253,7 +253,7 @@ It also reads the UI mode once, at startup, to tell whether the process runs in 
 
 ### Phone and tablet: `app/`
 
-The entry points are `MainApp.kt` and `MainActivity.kt`. `MainActivity` is a single-instance `AppCompatActivity` whose content is the Compose `MainScreen`, Now playing, or the top of the settings screen stack (`ScreenStack`), drawn with the console-design theme. The main screen has a top bar with search and an overflow menu, the tabs (FAV, MINE, POPULAR, NEW, COUNTRY, GENRE; WebRadioDB has no POPULAR or NEW), the selected tab's list, and a mini player. There is no navigation drawer: the overflow menu opens Settings, Sleep timer, Equalizer and About. Settings holds the general, source, network, stream buffering, file storage, diagnostics and About settings as Compose screens, and the sleep timer and the equaliser are Compose screens on the same stack; search and the station dialogs are still View dialogs. It provides:
+The entry points are `MainApp.kt` and `MainActivity.kt`. `MainActivity` is a single-instance `AppCompatActivity` whose content is the Compose `MainScreen`, Now playing, or the top of the settings screen stack (`ScreenStack`), drawn with the console-design theme. The main screen has a top bar with search and an overflow menu, the tabs (FAV, MINE, POPULAR, NEW, COUNTRY, GENRE; WebRadioDB has no POPULAR or NEW), the selected tab's list, and a mini player. There is no navigation drawer: the overflow menu opens Settings, Sleep timer, Equalizer and About. Settings holds the general, source, network, stream buffering, file storage, diagnostics and About settings as Compose screens, and the sleep timer and the equaliser are Compose screens on the same stack; search is still a View dialog, and adding, editing, removing and sorting stations are Compose too: a long-press menu on the row, the station form with its country and genre choice screens, and a remove confirmation. It provides:
 
 - Station and category browsing
 - Search
@@ -263,7 +263,7 @@ The entry points are `MainApp.kt` and `MainActivity.kt`. `MainActivity` is a sin
 - Sleep timer
 - About information
 
-A station row has a favourite toggle, and a long press on a row that allows it opens the station's settings. The manifest also advertises Android Auto compatibility. Android Auto connects directly to the shared `OpenRadioService`; it does not use a separate projected-car Activity.
+A station row has a favourite toggle, and a long press on a station row of FAV or MINE opens its menu: Edit and Remove on MINE, and Move up and Move down where the row can move. The manifest also advertises Android Auto compatibility. Android Auto connects directly to the shared `OpenRadioService`; it does not use a separate projected-car Activity.
 
 
 ## Android components and permissions
@@ -314,7 +314,7 @@ The repository contains these test classes, counted as files holding JUnit `@Tes
 | `common-ui/src/test` | JVM | 21 | `MainScreenModel` tabs, browse stacks, child delivery, paging, search and the player screens, `NowPlayingTracker` playback and hearts, Station details rows, row mapping and tabs, the country setting, `ServiceCommander`, diagnostic report files, the screen stack, the settings state holders (settings, source choice, stream buffering, user agent, station transfer, diagnostics, sleep timer, equaliser), the equaliser band texts, the buffering rules, the About rows |
 | `android-jvm-stubs/src/test` | JVM | 3 | The stubs themselves: `Uri`, `Bundle`, `MimeTypeMap` |
 | `app/src/test` | JVM (Robolectric) | 12 | Compose screenshots of the console theme, the main screen, Now playing and settings; row titles, player menu items, the artwork cache, the settings choice rows, the sleep timer texts and pickers, the Now playing platform glue |
-| `app/src/androidTest` | Device | 54 | SharedPreferences storages, the Room API cache and its schema upgrade, `ImagesProvider` access, file import and export, receivers, `OpenRadioService` browse, search, playback, commands and recovery, `OpenRadioPlayer`, `MediaResourcesManager`, the sleep timer, playlist resolution, station dialogs, end-to-end journeys through `MainActivity` including Now playing, the offline test harness itself, the settings adapters, and the settings navigation, settings persistence, station transfer, sleep timer and equaliser journeys |
+| `app/src/androidTest` | Device | 52 | SharedPreferences storages, the Room API cache and its schema upgrade, `ImagesProvider` access, file import and export, receivers, `OpenRadioService` browse, search, playback, commands and recovery, `OpenRadioPlayer`, `MediaResourcesManager`, the sleep timer, playlist resolution, end-to-end journeys through `MainActivity` including Now playing, the offline test harness itself, the settings adapters, and the settings navigation, settings persistence, station transfer, sleep timer, equaliser and station actions journeys |
 
 The instrumented suite runs under `OfflineTestRunner`, which refuses to run on a device that
 reports a network; the urls its fixtures hand the app point at loopback or at an unreachable

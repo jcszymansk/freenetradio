@@ -600,28 +600,6 @@ class MainScreenModelTest {
     }
 
     @Test
-    fun longPressActsOnlyOnFavAndMine() {
-        val m = ModelUnderTest().startAndConnect()
-        m.model.selectTab(Tab.MINE)
-        m.client.answer(MINE, listOf(station("s1"), station("s2")))
-
-        val target = m.model.longPressTarget("s1")
-
-        assertEquals("s1", target?.item?.mediaId)
-        assertEquals(MINE, target?.parentId)
-        assertEquals(2, target?.itemsCount)
-        assertEquals(
-            setOf(RowAction.EDIT, RowAction.REMOVE, RowAction.MOVE_DOWN),
-            (m.rows().first() as RowState.Station).menu,
-        )
-
-        m.model.selectTab(Tab.POPULAR)
-        m.client.answer(POPULAR, listOf(station("p1")))
-        assertNull(m.model.longPressTarget("p1"))
-        assertTrue((m.rows().first() as RowState.Station).menu.isEmpty())
-    }
-
-    @Test
     fun mineRowsOfferEditRemoveAndTheMovesThatApply() {
         val m = ModelUnderTest().startAndConnect()
         m.model.selectTab(Tab.MINE)

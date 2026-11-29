@@ -304,8 +304,7 @@ class MainScreenModel(
     }
 
     /**
-     * Asks again for the node on top of the selected tab: the UI's "Retry", and the station
-     * settings dialog after a sort.
+     * Asks again for the node on top of the selected tab: the UI's "Retry", and a station move.
      */
     @MainThread
     override fun reload() {
@@ -355,21 +354,6 @@ class MainScreenModel(
     }
 
     /**
-     * @return what the station settings dialog needs for the row [rowId], or null when the node
-     *   on top is not sortable (only FAV and the locals node are) or holds no such station.
-     */
-    @MainThread
-    fun longPressTarget(rowId: String): StationSettingsTarget? {
-        val top = top()
-        if (!MediaId.isSortable(top.mediaId)) {
-            return null
-        }
-        val items = top.items ?: return null
-        val item = items.firstOrNull { it.mediaId == rowId } ?: return null
-        return StationSettingsTarget(item, top.mediaId, items.size)
-    }
-
-    /**
      * @return where [direction] takes the station [rowId] of the node on top, or null when the
      *   node holds no such station or cannot be sorted (only FAV and the locals node can), or
      *   when the move would take it past either end.
@@ -414,7 +398,7 @@ class MainScreenModel(
 
     /**
      * The service's commands, sent through whichever client the screen holds, or answered false
-     * while there is none. Dialogs reach the service through it.
+     * while there is none. The settings, station and search code reach the service through it.
      */
     val serviceCommander: ServiceCommander = object : ServiceCommander {
 

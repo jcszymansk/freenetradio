@@ -16,8 +16,6 @@
 
 package com.yuriy.openradio.shared.presenter.main
 
-import androidx.media3.common.MediaItem
-
 /**
  * Everything the main screen shows, as one value. The screen is a function of it.
  *
@@ -119,11 +117,6 @@ data class MiniPlayerState(
  * Read by tests to check and restore where the singleton model stands.
  */
 data class BrowseSnapshot(val selectedTab: Tab, val stacks: Map<Tab, List<String>>, val player: PlayerScreen)
-
-/**
- * What the station settings dialog needs for a long-pressed row.
- */
-data class StationSettingsTarget(val item: MediaItem, val parentId: String, val itemsCount: Int)
 
 /**
  * Which player screen covers the main screen, if any. Station details is a level inside Now

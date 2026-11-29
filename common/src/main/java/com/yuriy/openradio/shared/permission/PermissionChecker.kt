@@ -35,7 +35,6 @@ import com.yuriy.openradio.shared.utils.AppUtils
 object PermissionChecker {
 
     private const val REQUEST_CODE_LOCATION = 1000
-    private const val REQUEST_CODE_EXT_STORAGE = 1001
     private const val REQUEST_CODE_REC_AUDIO = 1002
     private const val REQUEST_CODE_BLUETOOTH = 1003
 
@@ -73,14 +72,6 @@ object PermissionChecker {
             activity, layout,
             Manifest.permission.ACCESS_COARSE_LOCATION, activity.getString(R.string.location_access_proposed),
             REQUEST_CODE_LOCATION
-        )
-    }
-
-    fun requestExternalStoragePermission(activity: Activity, layout: View) {
-        requestPermission(
-            activity, layout,
-            sStoragePermission, activity.getString(R.string.storage_permission_proposed),
-            REQUEST_CODE_EXT_STORAGE
         )
     }
 

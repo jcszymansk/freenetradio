@@ -16,14 +16,10 @@
 
 package com.yuriy.openradio.shared.utils
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.result.ActivityResultCaller
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 
 /**
  * Created by Yuriy Chernyshov
@@ -98,18 +94,6 @@ object IntentUtils {
             context.startActivity(intent)
         } catch (e: Throwable) {
             AppLogger.e("Can not start activity", e)
-        }
-    }
-
-    fun registerForActivityResultIntrl(
-        caller: ActivityResultCaller,
-        callback: (data: Intent?) -> Unit
-    ): ActivityResultLauncher<Intent> {
-        return caller.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode != Activity.RESULT_OK) {
-                return@registerForActivityResult
-            }
-            callback(result.data)
         }
     }
 

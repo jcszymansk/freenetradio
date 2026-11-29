@@ -23,11 +23,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Base64
-import android.util.DisplayMetrics
 import android.webkit.MimeTypeMap
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.core.content.pm.PackageInfoCompat
-import androidx.fragment.app.FragmentActivity
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -167,18 +165,6 @@ object AppUtils {
             context,
             defaultValue
         ) else defaultValue
-    }
-
-    /**
-     * @param context
-     * @return
-     */
-    fun getShortestScreenSize(context: FragmentActivity): Int {
-        val displayMetrics = DisplayMetrics()
-        context.windowManager.defaultDisplay.getMetrics(displayMetrics)
-        val height = displayMetrics.heightPixels
-        val width = displayMetrics.widthPixels
-        return height.coerceAtMost(width)
     }
 
     fun getApplicationVersionCode(context: Context): Long {
