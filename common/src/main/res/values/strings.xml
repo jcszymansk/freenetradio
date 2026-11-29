@@ -37,7 +37,6 @@
     <string name="countries_list_title">Countries</string>
     <string name="local_radio_stations_list_title">Locals</string>
     <string name="no_search_results">No search results</string>
-    <string name="search_label">Search</string>
     <string name="record_audio_permission_proposed">Record Audio permission is needed to perform voice search</string>
     <string name="bluetooth_permission_proposed">Bluetooth permission is needed to handle playback when device re-connected</string>
     <plurals name="radio_stations_count">

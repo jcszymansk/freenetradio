@@ -60,7 +60,7 @@ class MainScreenModel(
     private val mConnectivity: ConnectivityGate,
     private val mTracker: NowPlayingTracker,
     private val mScope: CoroutineScope,
-) : BrowseSearch, BrowseReload, ScreenClose {
+) : BrowseReload, ScreenClose {
 
     private var mClient: MediaLibraryClient? = null
     private var mNextSerial = 0
@@ -308,7 +308,7 @@ class MainScreenModel(
      * of everything opened from it.
      */
     @MainThread
-    override fun search(query: String) {
+    fun search(query: String) {
         val levels = stack(mSelected).takeWhile { it.mediaId != MediaId.MEDIA_ID_SEARCH_FROM_APP }
         mStacks[mSelected] = levels
         push(newLevel(MediaId.MEDIA_ID_SEARCH_FROM_APP, query, AppUtils.makeSearchQueryBundle(query)))
