@@ -92,7 +92,7 @@ class LocationService : JobIntentService() {
         fun getCountries(): Array<Country> {
             return COUNTRY_CODE_TO_NAME
                 .map { (code, name) -> Country(name, code) }
-                .sortedWith(compareBy({ it.name }, { it.name }))
+                .sorted()
                 .toTypedArray()
         }
 
