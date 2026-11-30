@@ -91,43 +91,49 @@ class MainScreenModel(
     val state: StateFlow<MainScreenState> = mState.asStateFlow()
 
     /**
-     * Lets through only the answers for the node on top of the selected tab's stack.
+     * Lets through only the answers for the level that asked for them, when that level is on top
+     * of the selected tab's stack.
      *
      * The library fetches on a coroutine, both when asked and when the service reports that the
      * subscribed node changed, and the user can switch tabs or walk back while a fetch is in
      * flight. The stacks follow the user synchronously, so an answer whose parent is not the shown
-     * top was asked for a node that is no longer shown, and is dropped. A page answer is taken
-     * only while this model has a page request out for that level.
+     * top was asked for a node that is no longer shown, and is dropped. The answer is matched to
+     * the level that asked by its serial, because every search level shares one media id and the
+     * library does not cancel an earlier fetch, so a late answer for a replaced search or another
+     * tab's search would otherwise land on the shown one (fnr-2ziwn). A page answer is taken only
+     * while this model has a page request out for that level.
      */
-    private val mShownNode = object : MediaItemsSubscription {
+    private fun levelAnswer(serial: Int): MediaItemsSubscription {
+        return object : MediaItemsSubscription {
 
-        override fun onChildrenLoaded(parentId: String, children: List<MediaItem>, replace: Boolean) {
-            val top = shownTop(parentId, "${children.size} children") ?: return
-            mTracker.onAnswer(children)
-            val updated = when {
-                replace -> top.copy(
-                    items = children, inFlight = false, failed = false,
-                    page = 0, pageInFlight = false, endReached = false
-                )
-                top.pageInFlight && top.items != null -> top.copy(
-                    items = top.items + children, page = top.page + 1, pageInFlight = false,
-                    endReached = children.isEmpty()
-                )
-                else -> {
-                    AppLogger.w("$TAG drop an unasked page of '$parentId'")
-                    return
+            override fun onChildrenLoaded(parentId: String, children: List<MediaItem>, replace: Boolean) {
+                val top = shownTop(serial, parentId, "${children.size} children") ?: return
+                mTracker.onAnswer(children)
+                val updated = when {
+                    replace -> top.copy(
+                        items = children, inFlight = false, failed = false,
+                        page = 0, pageInFlight = false, endReached = false
+                    )
+                    top.pageInFlight && top.items != null -> top.copy(
+                        items = top.items + children, page = top.page + 1, pageInFlight = false,
+                        endReached = children.isEmpty()
+                    )
+                    else -> {
+                        AppLogger.w("$TAG drop an unasked page of '$parentId'")
+                        return
+                    }
                 }
+                replaceTop(updated)
+                emit()
             }
-            replaceTop(updated)
-            emit()
-        }
 
-        override fun onError(parentId: String) {
-            val top = shownTop(parentId, "an error") ?: return
-            replaceTop(
-                if (top.pageInFlight) top.copy(pageInFlight = false) else top.copy(inFlight = false, failed = true)
-            )
-            emit()
+            override fun onError(parentId: String) {
+                val top = shownTop(serial, parentId, "an error") ?: return
+                replaceTop(
+                    if (top.pageInFlight) top.copy(pageInFlight = false) else top.copy(inFlight = false, failed = true)
+                )
+                emit()
+            }
         }
     }
 
@@ -385,7 +391,7 @@ class MainScreenModel(
             return
         }
         replaceTop(top.copy(pageInFlight = true))
-        client.subscribe(top.mediaId, mShownNode, top.page + 1, top.bundle)
+        client.subscribe(top.mediaId, levelAnswer(top.serial), top.page + 1, top.bundle)
         emit()
     }
 
@@ -517,7 +523,7 @@ class MainScreenModel(
         if (client != null) {
             val top = top()
             replaceTop(top.copy(inFlight = true, failed = false, pageInFlight = false))
-            client.subscribe(top.mediaId, mShownNode, 0, top.bundle)
+            client.subscribe(top.mediaId, levelAnswer(top.serial), 0, top.bundle)
         }
         emit()
     }
@@ -527,12 +533,15 @@ class MainScreenModel(
         showTop()
     }
 
-    private fun shownTop(parentId: String, answer: String): BrowseLevel? {
+    private fun shownTop(serial: Int, parentId: String, answer: String): BrowseLevel? {
         val top = top()
-        if (mClient != null && top.mediaId == parentId) {
+        if (mClient != null && top.serial == serial && top.mediaId == parentId) {
             return top
         }
-        AppLogger.w("$TAG drop $answer for '$parentId', the shown node is '${top.mediaId}'")
+        AppLogger.w(
+            "$TAG drop $answer for '$parentId' of level-$serial, " +
+                "the shown node is '${top.mediaId}' of ${top.key}"
+        )
         return null
     }
 
