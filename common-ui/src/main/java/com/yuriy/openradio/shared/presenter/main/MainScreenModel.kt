@@ -50,14 +50,12 @@ import kotlinx.coroutines.launch
  * which is also where [MediaLibraryClient] delivers its answers.
  *
  * @param mClientFactory builds the client for [start], handing it the listener for playback events.
- * @param connectivity asked before a row tap opens or plays anything; tabs are not gated.
  * @param mTracker what plays and every station's heart; the model hands it the library's events.
  * @param scope runs the service commands the model sends.
  */
 class MainScreenModel(
     private val mClientFactory: (MediaResourceManagerListener) -> MediaLibraryClient,
     private val mSourcesLayer: SourcesLayer,
-    private val mConnectivity: ConnectivityGate,
     private val mTracker: NowPlayingTracker,
     private val mScope: CoroutineScope,
 ) : BrowseReload, ScreenClose {
@@ -289,16 +287,14 @@ class MainScreenModel(
 
     /**
      * Opens the row [rowId]: a category is pushed onto the selected tab's stack, a station plays
-     * from the shown node.
+     * from the shown node. A tap is not gated on the network: a folder the service cannot answer
+     * ends in the level's error state, and playback has its own error and retry path.
      */
     @MainThread
     fun open(rowId: String) {
         val item = itemOf(rowId)
         if (item == null) {
             AppLogger.w("$TAG no row '$rowId' to open")
-            return
-        }
-        if (!mConnectivity.allows()) {
             return
         }
         val metadata = item.mediaMetadata

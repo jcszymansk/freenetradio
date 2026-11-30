@@ -251,11 +251,10 @@ class FavoriteLifecycleJourneyTest {
      * The stations a user marked are within reach without a network.
      *
      * `MediaItemFavoritesList` reads `FavoritesStorage` and nothing else, so FAV needs no
-     * connection, and it is a tab, which the connectivity gate does not stand in front of: only a
-     * row tap goes through `MainScreenModel.open`. The old screen offered FAV as a row on the root
-     * list and refused to open it offline, which is what TASK-049 was filed for. The tab is
-     * asserted to stand at its root, so FAV's own list is what answered rather than a node the
-     * tap pushed.
+     * connection, and it is a tab, selected without any row tap. The old screen offered FAV as a
+     * row on the root list and refused to open it offline, which is what TASK-049 was filed for.
+     * The tab is asserted to stand at its root, so FAV's own list is what answered rather than a
+     * node the tap pushed.
      */
     @Test
     fun favOpensWithoutANetwork() {

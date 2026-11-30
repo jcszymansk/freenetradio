@@ -145,7 +145,6 @@ internal class FakeSourcesLayer(var source: Source = Source.RADIO_BROWSER) : Sou
 internal class ModelUnderTest(source: Source = Source.RADIO_BROWSER) {
 
     val sources = FakeSourcesLayer(source)
-    var online = true
     var lastStation: RadioStation = RadioStation.INVALID_INSTANCE
     val favoriteIds = mutableSetOf<String>()
     private var mClient: FakeLibraryClient? = null
@@ -153,7 +152,6 @@ internal class ModelUnderTest(source: Source = Source.RADIO_BROWSER) {
     val model = MainScreenModel(
         { listener -> FakeLibraryClient(listener).also { mClient = it } },
         sources,
-        { online },
         NowPlayingTracker({ lastStation }, { favoriteIds.contains(it.id) }, mScope),
         mScope
     )
