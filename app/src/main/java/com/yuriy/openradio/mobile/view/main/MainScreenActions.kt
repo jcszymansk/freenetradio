@@ -27,7 +27,14 @@ import com.yuriy.openradio.shared.presenter.main.Tab
 interface MainScreenActions {
     fun onSelectTab(tab: Tab)
     fun onBack()
-    fun onSearch()
+    /** The top bar's search icon: the field opens, empty. */
+    fun onOpenSearch()
+    /** The open field's text changed. */
+    fun onSearchTextChange(text: String)
+    /** The keyboard's search action was pressed with the text the field shows. */
+    fun onSubmitSearch(text: String)
+    /** The open field's back arrow: the field closes. */
+    fun onCloseSearch()
     fun onOverflow(item: OverflowItem)
     fun onRowClick(rowId: String)
     /** An entry of the long-press menu of the station row [rowId] was chosen. */

@@ -22,6 +22,10 @@ import com.yuriy.openradio.shared.model.source.Source
 import com.yuriy.openradio.shared.service.OpenRadioService
 import com.yuriy.openradio.shared.service.OpenRadioStore
 import com.yuriy.openradio.shared.utils.AppUtils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -501,6 +505,253 @@ class MainScreenModelTest {
         assertEquals(FAV, m.client.lastSubscription().parentId)
     }
 
+    // --- the search field ----------------------------------------------------------------------
+
+    @Test
+    fun theSearchFieldStartsClosedAndEmpty() {
+        val m = ModelUnderTest().startAndConnect()
+
+        assertFalse(m.state.isSearchOpen)
+        assertEquals("", m.state.searchText)
+    }
+
+    @Test
+    fun openSearchOpensTheFieldAndASecondOpenPublishesNothing() {
+        val m = ModelUnderTest().startAndConnect()
+
+        m.model.openSearch()
+
+        assertTrue(m.state.isSearchOpen)
+        assertEquals(emptyList<MainScreenState>(), m.statesDuring { m.model.openSearch() })
+    }
+
+    @Test
+    fun closeSearchClosesTheFieldAndLeavesTheTabsAsTheyWere() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.selectTab(Tab.GENRE)
+        m.model.search("rock")
+        m.model.openSearch()
+        val before = m.model.snapshot()
+
+        m.model.closeSearch()
+
+        assertFalse(m.state.isSearchOpen)
+        assertEquals(before, m.model.snapshot())
+        assertEquals(emptyList<MainScreenState>(), m.statesDuring { m.model.closeSearch() })
+    }
+
+    @Test
+    fun aSubmitTrimsTheQueryPushesItAndClosesTheFieldInOneState() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.openSearch()
+
+        val states = m.statesDuring { m.model.submitSearch("  jazz  ") }
+
+        assertEquals(1, states.size)
+        assertFalse(states.single().isSearchOpen)
+        assertEquals("jazz", states.single().title)
+        assertTrue(states.single().canGoBack)
+        assertEquals(listOf(FAV, MediaId.MEDIA_ID_SEARCH_FROM_APP), m.model.snapshot().stacks.getValue(Tab.FAV))
+        assertEquals(
+            FakeLibraryClient.Request(MediaId.MEDIA_ID_SEARCH_FROM_APP, 0, "jazz"),
+            m.client.lastSubscription()
+        )
+    }
+
+    @Test
+    fun anEmptyOrBlankSubmitChangesNothing() {
+        for (blank in listOf("", "   ")) {
+            val m = ModelUnderTest().startAndConnect()
+            m.model.openSearch()
+            val before = m.model.snapshot()
+            val asked = m.client.subscriptions.size
+
+            val states = m.statesDuring { m.model.submitSearch(blank) }
+
+            assertEquals("submitSearch(\"$blank\") published", emptyList<MainScreenState>(), states)
+            assertTrue("submitSearch(\"$blank\") closed the field", m.state.isSearchOpen)
+            assertEquals("submitSearch(\"$blank\") changed the snapshot", before, m.model.snapshot())
+            assertEquals("submitSearch(\"$blank\") asked the client", asked, m.client.subscriptions.size)
+        }
+    }
+
+    @Test
+    fun aSecondSubmittedSearchReplacesTheFirst() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.selectTab(Tab.GENRE)
+        m.model.openSearch()
+        m.model.submitSearch("jazz")
+        m.model.openSearch()
+
+        m.model.submitSearch("rock")
+
+        assertEquals(
+            listOf(GENRES, MediaId.MEDIA_ID_SEARCH_FROM_APP),
+            m.model.snapshot().stacks.getValue(Tab.GENRE)
+        )
+        assertEquals("rock", m.state.title)
+        m.model.back()
+        assertEquals(GENRES, m.client.lastSubscription().parentId)
+    }
+
+    @Test
+    fun aSubmitOrATextChangeWithTheFieldClosedDoesNothing() {
+        val m = ModelUnderTest().startAndConnect()
+        val before = m.model.snapshot()
+
+        val states = m.statesDuring {
+            m.model.submitSearch("jazz")
+            m.model.changeSearchText("ja")
+        }
+
+        assertEquals(emptyList<MainScreenState>(), states)
+        assertEquals(before, m.model.snapshot())
+        assertEquals("", m.state.searchText)
+    }
+
+    @Test
+    fun backWithTheFieldOpenClosesItAndKeepsTheStack() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.search("rock")
+        m.model.openSearch()
+        val before = m.model.snapshot()
+
+        assertTrue(m.model.back())
+
+        assertFalse(m.state.isSearchOpen)
+        assertEquals(before, m.model.snapshot())
+    }
+
+    @Test
+    fun backClosesNowPlayingThenTheFieldThenPopsTheTab() {
+        val m = ModelUnderTest().startAndConnect().play()
+        m.model.search("rock")
+        m.model.openSearch()
+        m.model.openNowPlaying()
+
+        assertTrue(m.model.back())
+        assertEquals(PlayerScreen.NONE, m.state.playerScreen)
+        assertTrue(m.state.isSearchOpen)
+
+        assertTrue(m.model.back())
+        assertFalse(m.state.isSearchOpen)
+        assertEquals(
+            listOf(FAV, MediaId.MEDIA_ID_SEARCH_FROM_APP),
+            m.model.snapshot().stacks.getValue(Tab.FAV)
+        )
+
+        assertTrue(m.model.back())
+        assertEquals(listOf(FAV), m.model.snapshot().stacks.getValue(Tab.FAV))
+    }
+
+    @Test
+    fun theFieldStaysOpenAcrossATabChangeAndSearchesTheNewTab() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.openSearch()
+
+        m.model.selectTab(Tab.GENRE)
+        assertTrue(m.state.isSearchOpen)
+        m.model.submitSearch("jazz")
+
+        assertEquals(
+            listOf(GENRES, MediaId.MEDIA_ID_SEARCH_FROM_APP),
+            m.model.snapshot().stacks.getValue(Tab.GENRE)
+        )
+        assertEquals(listOf(FAV), m.model.snapshot().stacks.getValue(Tab.FAV))
+    }
+
+    @Test
+    fun closeShutsTheFieldWithTheScreen() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.openSearch()
+        m.model.changeSearchText("ja")
+
+        m.model.close()
+
+        assertFalse(m.state.isSearchOpen)
+        assertEquals("", m.state.searchText)
+    }
+
+    @Test
+    fun typedTextIsStoredWhileTheFieldIsOpen() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.openSearch()
+
+        m.model.changeSearchText("ja")
+
+        assertEquals("ja", m.state.searchText)
+        assertEquals(emptyList<MainScreenState>(), m.statesDuring { m.model.changeSearchText("ja") })
+    }
+
+    @Test
+    fun theTextOutlivesATabChangeNowPlayingAndStationDetails() {
+        val m = ModelUnderTest().startAndConnect().play()
+        m.model.openSearch()
+        m.model.changeSearchText("ja")
+        m.model.selectTab(Tab.GENRE)
+        m.model.openNowPlaying()
+        m.model.openStationDetails()
+
+        m.model.back()
+        m.model.back()
+
+        assertEquals(PlayerScreen.NONE, m.state.playerScreen)
+        assertTrue(m.state.isSearchOpen)
+        assertEquals("ja", m.state.searchText)
+    }
+
+    @Test
+    fun everyWayTheFieldClosesForgetsTheTextAndAReopenedFieldIsEmpty() {
+        val closers = linkedMapOf<String, (MainScreenModel) -> Unit>(
+            "closeSearch" to { it.closeSearch() },
+            "submitSearch" to { it.submitSearch("ja") },
+            "close" to { it.close() },
+            "back" to { it.back() },
+        )
+
+        for ((name, close) in closers) {
+            val m = ModelUnderTest().startAndConnect()
+            m.model.openSearch()
+            m.model.changeSearchText("ja")
+
+            close(m.model)
+
+            assertFalse("$name left the field open", m.state.isSearchOpen)
+            assertEquals("$name kept the text", "", m.state.searchText)
+            m.model.openSearch()
+            assertEquals("$name left the text for a reopened field", "", m.state.searchText)
+        }
+    }
+
+    @Test
+    fun aBlankSubmitKeepsTheText() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.openSearch()
+        m.model.changeSearchText("   ")
+
+        m.model.submitSearch("   ")
+
+        assertTrue(m.state.isSearchOpen)
+        assertEquals("   ", m.state.searchText)
+    }
+
+    /**
+     * The model is a process singleton, so a rotation, which stops and starts it, finds the field
+     * open with what was typed.
+     */
+    @Test
+    fun theOpenFieldAndItsTextOutliveTheActivity() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.openSearch()
+        m.model.changeSearchText("ja")
+
+        m.model.stop()
+        m.startAndConnect()
+
+        assertTrue(m.state.isSearchOpen)
+        assertEquals("ja", m.state.searchText)
+    }
+
     // --- COUNTRY and YOUR COUNTRY --------------------------------------------------------------
 
     @Test
@@ -879,6 +1130,21 @@ class MainScreenModelTest {
         m.model.open(POLAND)
         m.client.answer(POLAND, rows)
         return m
+    }
+
+    /**
+     * Returns every state published while [action] ran, in order. The collector runs on
+     * [Dispatchers.Unconfined], so it is resumed inside each publication; an equal state is not
+     * published at all.
+     */
+    private fun ModelUnderTest.statesDuring(action: () -> Unit): List<MainScreenState> {
+        val states = mutableListOf<MainScreenState>()
+        val job = CoroutineScope(Dispatchers.Unconfined).launch {
+            model.state.drop(1).collect { states.add(it) }
+        }
+        action()
+        job.cancel()
+        return states
     }
 
     private companion object {

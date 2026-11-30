@@ -40,9 +40,10 @@ import kotlinx.coroutines.launch
 
 /**
  * The main screen's state holder: one browse stack per tab, the answers of the media library
- * filtered to the node on top of the selected tab's stack, paging and scroll positions, and what
- * [NowPlayingTracker] says plays, published as one [StateFlow]. It holds no View, Activity or
- * Compose type, so a JVM test drives it with a fake [MediaLibraryClient].
+ * filtered to the node on top of the selected tab's stack, paging and scroll positions, whether
+ * the top bar's search field is open and what it holds, and what [NowPlayingTracker] says plays,
+ * published as one [StateFlow]. It holds no View, Activity or Compose type, so a JVM test drives
+ * it with a fake [MediaLibraryClient].
  *
  * It is a process singleton: [start] builds a client when the screen comes up and [stop] releases
  * it, and the tabs and stacks outlive the activity in between. All calls are on the main thread,
@@ -59,7 +60,7 @@ class MainScreenModel(
     private val mConnectivity: ConnectivityGate,
     private val mTracker: NowPlayingTracker,
     private val mScope: CoroutineScope,
-) : BrowseSearch, BrowseReload, ScreenClose {
+) : BrowseReload, ScreenClose {
 
     private var mClient: MediaLibraryClient? = null
     private var mNextSerial = 0
@@ -75,8 +76,15 @@ class MainScreenModel(
 
     private var mClosed = false
 
-    /** Declared before [mState], whose initial [buildState] reads it. */
+    /**
+     * Declared before [mState], whose initial [buildState] reads it, as are the two below.
+     */
     private var mPlayerScreen = PlayerScreen.NONE
+
+    private var mSearchOpen = false
+
+    /** What the open search field holds, kept here so it outlives the field; empty while closed. */
+    private var mSearchText = ""
 
     private val mState = MutableStateFlow(buildState())
 
@@ -206,16 +214,19 @@ class MainScreenModel(
     }
 
     /**
-     * Closes Station details, else Now playing, else pops one level of the selected tab.
+     * Closes Station details, else Now playing, else the search field, else pops one level of the
+     * selected tab. The player screens come before the field because they cover the main screen.
      *
-     * @return false at the tab's root with no player screen open, where back leaves the screen.
+     * @return false at the tab's root with no player screen and no search field open, where back
+     *   leaves the screen.
      */
     @MainThread
     fun back(): Boolean {
-        when (mPlayerScreen) {
-            PlayerScreen.STATION_DETAILS -> mPlayerScreen = PlayerScreen.NOW_PLAYING
-            PlayerScreen.NOW_PLAYING -> mPlayerScreen = PlayerScreen.NONE
-            PlayerScreen.NONE -> return popSelectedTab()
+        when {
+            mPlayerScreen == PlayerScreen.STATION_DETAILS -> mPlayerScreen = PlayerScreen.NOW_PLAYING
+            mPlayerScreen == PlayerScreen.NOW_PLAYING -> mPlayerScreen = PlayerScreen.NONE
+            mSearchOpen -> forgetSearch()
+            else -> return popSelectedTab()
         }
         emit()
         return true
@@ -297,10 +308,62 @@ class MainScreenModel(
      * of everything opened from it.
      */
     @MainThread
-    override fun search(query: String) {
+    fun search(query: String) {
         val levels = stack(mSelected).takeWhile { it.mediaId != MediaId.MEDIA_ID_SEARCH_FROM_APP }
         mStacks[mSelected] = levels
         push(newLevel(MediaId.MEDIA_ID_SEARCH_FROM_APP, query, AppUtils.makeSearchQueryBundle(query)))
+    }
+
+    /** The top bar's search icon: opens the field, empty. */
+    @MainThread
+    fun openSearch() {
+        if (mSearchOpen) {
+            return
+        }
+        mSearchOpen = true
+        emit()
+    }
+
+    /** The field's back arrow: closes it and forgets its text; tabs unchanged. */
+    @MainThread
+    fun closeSearch() {
+        if (!mSearchOpen) {
+            return
+        }
+        forgetSearch()
+        emit()
+    }
+
+    /** Stores what the open field holds. */
+    @MainThread
+    fun changeSearchText(text: String) {
+        if (!mSearchOpen) {
+            AppLogger.w("$TAG search text for a closed field")
+            return
+        }
+        if (text == mSearchText) {
+            return
+        }
+        mSearchText = text
+        emit()
+    }
+
+    /**
+     * Closes the field and searches the trimmed text on the selected tab, published as one state
+     * by [search]; a blank text changes nothing and the field stays open with what it holds.
+     */
+    @MainThread
+    fun submitSearch(text: String) {
+        if (!mSearchOpen) {
+            AppLogger.w("$TAG search submitted from a closed field")
+            return
+        }
+        val query = text.trim()
+        if (query.isEmpty()) {
+            return
+        }
+        forgetSearch()
+        search(query)
     }
 
     /**
@@ -439,7 +502,14 @@ class MainScreenModel(
         mSelected = Tab.FAV
         mClosed = true
         mPlayerScreen = PlayerScreen.NONE
+        forgetSearch()
         emit()
+    }
+
+    /** Closes the search field without publishing; the caller publishes. */
+    private fun forgetSearch() {
+        mSearchOpen = false
+        mSearchText = ""
     }
 
     private fun showTop() {
@@ -520,6 +590,8 @@ class MainScreenModel(
             isClosed = mClosed,
             playerScreen = mPlayerScreen,
             nowPlaying = mTracker.nowPlaying(),
+            isSearchOpen = mSearchOpen,
+            searchText = mSearchText,
         )
     }
 

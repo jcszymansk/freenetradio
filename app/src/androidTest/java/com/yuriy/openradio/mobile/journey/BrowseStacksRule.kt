@@ -37,7 +37,8 @@ import org.junit.runners.model.Statement
  * The case's own failure, if it has one, comes first. A case that fails part way through is the
  * likely way to leave a tab behind, and what it failed on is what says what broke.
  *
- * It does the same for the settings screen stack, which is a registry singleton too.
+ * It does the same for the settings screen stack, which is a registry singleton too, and for the
+ * search field the model holds.
  */
 @UnstableApi
 class BrowseStacksRule : TestRule {
@@ -54,6 +55,7 @@ class BrowseStacksRule : TestRule {
                     failures.add(failure)
                 }
                 val left = snapshot()
+                val searchOpen = onMainThread { registryModel().state.value.isSearchOpen }
                 if (left != found) {
                     failures.add(
                         AssertionError(
@@ -64,6 +66,16 @@ class BrowseStacksRule : TestRule {
                     )
                     val model = registryModel()
                     onMainThread { resetToRoots(model) }
+                }
+                if (searchOpen) {
+                    failures.add(
+                        AssertionError(
+                            "${description.displayName} left the search field open. The model is a registry " +
+                                "singleton that outlives the Activity, so the next case would have launched with the " +
+                                "field open. It has been closed."
+                        )
+                    )
+                    onMainThread { registryModel().closeSearch() }
                 }
                 val screens = onMainThread { registrySettings().screens.snapshot() }
                 if (screens.isNotEmpty()) {

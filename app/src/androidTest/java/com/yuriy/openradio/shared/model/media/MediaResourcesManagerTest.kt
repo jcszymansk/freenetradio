@@ -119,10 +119,11 @@ class MediaResourcesManagerTest {
     }
 
     /**
-     * The phone's search, end to end over a real connection: [com.yuriy.openradio.shared.view.dialog.SearchDialog]
-     * pushes [MediaId.MEDIA_ID_SEARCH_FROM_APP] onto the browse stack and
-     * `com.yuriy.openradio.shared.presenter.main.MainScreenModel.search` hands it straight to
-     * [MediaResourcesManager.subscribe] with the query bundle, which is what is reproduced here.
+     * The phone's search, end to end over a real connection: the top bar's search field pushes
+     * [MediaId.MEDIA_ID_SEARCH_FROM_APP] onto the browse stack through
+     * `com.yuriy.openradio.shared.presenter.main.MainScreenModel.submitSearch`, and the model's
+     * `search` hands it straight to [MediaResourcesManager.subscribe] with the query bundle, which
+     * is what is reproduced here.
      *
      * Nothing in the service browses that id, so the manager has to answer it with `getSearchResult`
      * instead: the ids that come back carry the `search:` prefix only

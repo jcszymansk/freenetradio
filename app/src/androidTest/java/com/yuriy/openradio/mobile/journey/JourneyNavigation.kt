@@ -31,7 +31,8 @@ import com.yuriy.openradio.testing.withActivity
  *
  * Tabs are switched by tapping them, as a user does. A search is the one way deeper into a tab
  * that no connectivity gate stands in front of, so it is pushed through the screen's
- * [MainScreenModel] directly, which is what the search field does once a query is entered.
+ * [MainScreenModel] directly, which is what the top bar's search field does when its query is
+ * submitted; [SearchJourneyTest] drives the field itself.
  *
  * Getting back out is not optional. The model is one of the registry's singletons and its tab
  * stacks and selected tab outlive the Activity, so a case that leaves a search on a tab, or
@@ -75,10 +76,12 @@ internal class JourneyNavigation(
 }
 
 /**
- * Closes Now playing, pops every tab of [model] to its root and selects FAV. Main thread only.
+ * Closes Now playing and the search field, pops every tab of [model] to its root and selects
+ * FAV. Main thread only.
  */
 internal fun resetToRoots(model: MainScreenModel) {
     model.closePlayer()
+    model.closeSearch()
     for ((tab, stack) in model.snapshot().stacks) {
         if (stack.size > 1 && tab in model.state.value.tabs) {
             model.selectTab(tab)

@@ -194,5 +194,3 @@ com/yuriy/openradio/shared/utils/IntentUtils	EXCLUDED	rule 3: it builds intents 
 com/yuriy/openradio/shared/utils/MediaItemBuilder	EXCLUDED	rule 2 and rule 3: it copies fields into MediaItem builders and decides nothing; the plural form of the station count and the country flag are answers it asks Android resources for.
 com/yuriy/openradio/shared/utils/NetUtils	EXCLUDED	rule 3: it opens HttpURLConnections and probes urls over the network; its pure helpers are extraction candidates.
 com/yuriy/openradio/shared/utils/SafeToast	EXCLUDED	rule 5: it shows Toasts.
-com/yuriy/openradio/shared/utils/UiUtils	EXCLUDED	rule 5: it removes dialog fragments through a FragmentManager.
-com/yuriy/openradio/shared/utils/UiUtilsKt	EXCLUDED	rule 5: it is View lookup extensions.

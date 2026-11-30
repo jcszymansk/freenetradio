@@ -60,6 +60,8 @@ class MainScreenScreenshotTest(private val mTheme: String, private val mDark: Bo
     @Test fun emptyFav() = capture("empty_fav")
     @Test fun emptyMine() = capture("empty_mine")
     @Test fun error() = capture("error")
+    @Test fun searchOpenEmpty() = capture("search_open_empty", SEARCH_FOCUS_MILLIS)
+    @Test fun searchOpenText() = capture("search_open_text", SEARCH_FOCUS_MILLIS)
 
     /**
      * The menu is a popup window, which the capture draws only once the clock runs again: with the
@@ -107,6 +109,13 @@ class MainScreenScreenshotTest(private val mTheme: String, private val mDark: Bo
          * only the track; half a second in, the accent bar is on screen.
          */
         private const val PROGRESS_FRAME_MILLIS = 500L
+
+        /**
+         * The open field asks for focus from an effect, which runs after the first frame; two
+         * frames in, the field is focused and its cursor, which blinks only after half a second,
+         * is drawn. The keyboard is never drawn under Robolectric.
+         */
+        private const val SEARCH_FOCUS_MILLIS = 32L
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

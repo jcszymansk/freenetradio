@@ -263,10 +263,6 @@ object DependencyRegistryCommonUi :
         dependency.configureWith(sMainScreenModel)
     }
 
-    fun injectBrowseSearch(dependency: BrowseSearchDependency) {
-        dependency.configureWith(sMainScreenModel)
-    }
-
     fun injectSettingsModels(dependency: SettingsModelsDependency) {
         dependency.configureWith(sSettingsModels)
     }

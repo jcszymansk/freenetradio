@@ -22,8 +22,6 @@
     <string name="can_not_play_station">Can not play Station</string>
     <string name="error_loading_media">Error Loading Media</string>
     <string name="invalid_buffer_desc">Invalid value of buffer : </string>
-    <string name="search_label">Search</string>
-    <string name="search_description">Type the word that you want to use as the search pattern</string>
     <string name="can_not_open_file">Can not open File</string>
     <string name="eq_not_available">Equalizer is not available</string>
     <string name="main_menu_about">About</string>
@@ -31,7 +29,6 @@
     <string name="min_buffer_greater_max_buffer">Min Buffer is greater than Max Buffer</string>
     <string name="play_buffer_greater_min_buffer">Play Buffer is greater than Min Buffer</string>
     <string name="play_re_buffer_greater_min_buffer">Play Re-Buffer is greater than Min Buffer</string>
-    <string name="empty_search_msg">Empty Search Query</string>
     <item type="id" name="imageUpdated" />
     <item type="id" name="imageId" />
     <string name="diagnostic_report_warning">The report may contain application logs, station and stream URLs, application version, and device information. Continue?</string>

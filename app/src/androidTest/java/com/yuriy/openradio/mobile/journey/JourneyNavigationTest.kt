@@ -30,6 +30,7 @@ import com.yuriy.openradio.shared.presenter.main.Tab
 import com.yuriy.openradio.testing.onMainThread
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -188,6 +189,33 @@ class JourneyNavigationTest {
             "The second failure is not the stack the case left: ${failure.failures[1].message}",
             failure.failures[1].message.orEmpty().contains(MediaId.MEDIA_ID_SEARCH_FROM_APP)
         )
+        assertEquals(found, snapshotOutsideAnActivity())
+    }
+
+    /**
+     * The open field is the model's own state rather than part of a snapshot, so the rule has to
+     * read it and close it, or the next case's Activity comes up with the field open.
+     */
+    @Test
+    fun theRuleFailsACaseThatLeftTheSearchFieldOpenAndClosesIt() {
+        val found = snapshotOutsideAnActivity()
+        val rule = BrowseStacksRule().apply(
+            statement {
+                ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                    awaitTabs(scenario)
+                    onMainThread { registryModel().openSearch() }
+                }
+            },
+            DESCRIPTION
+        )
+
+        val failure = assertThrows(AssertionError::class.java) { rule.evaluate() }
+
+        assertTrue(
+            "The failure does not name the search field the case left open: ${failure.message}",
+            failure.message.orEmpty().contains("search field")
+        )
+        assertFalse(onMainThread { registryModel().state.value.isSearchOpen })
         assertEquals(found, snapshotOutsideAnActivity())
     }
 
