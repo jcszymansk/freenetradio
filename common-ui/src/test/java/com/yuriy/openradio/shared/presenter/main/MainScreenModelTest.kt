@@ -505,6 +505,60 @@ class MainScreenModelTest {
         assertEquals(FAV, m.client.lastSubscription().parentId)
     }
 
+    @Test
+    fun aLateAnswerForAnEarlierSearchDoesNotReplaceTheShownSearch() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.search("rock")
+        m.model.search("jazz")
+
+        m.client.answerSearch("rock", listOf(station("rock-1")))
+
+        assertEquals("jazz", m.state.title)
+        assertEquals(ListContent.Loading, m.state.content)
+
+        m.client.answerSearch("jazz", listOf(station("jazz-1")))
+
+        assertEquals(listOf("jazz-1"), m.rowIds())
+    }
+
+    @Test
+    fun aLateErrorForAnEarlierSearchDoesNotFailTheShownSearch() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.search("rock")
+        m.model.search("jazz")
+
+        m.client.failSearch("rock")
+
+        assertEquals(ListContent.Loading, m.state.content)
+    }
+
+    @Test
+    fun anAnswerForAnotherTabsSearchIsNotShownOnTheSelectedTab() {
+        val m = ModelUnderTest().startAndConnect()
+        m.model.search("rock")
+        m.model.selectTab(Tab.GENRE)
+        m.model.search("jazz")
+        m.model.selectTab(Tab.FAV)
+
+        m.client.answerSearch("jazz", listOf(station("jazz-1")))
+
+        assertEquals("rock", m.state.title)
+        assertEquals(ListContent.Loading, m.state.content)
+
+        m.client.answerSearch("rock", listOf(station("rock-1")))
+
+        assertEquals(listOf("rock-1"), m.rowIds())
+
+        m.model.selectTab(Tab.GENRE)
+
+        assertEquals("jazz", m.state.title)
+        assertEquals(
+            "GENRE's search never took the answer that came while FAV was shown",
+            ListContent.Loading,
+            m.state.content
+        )
+    }
+
     // --- the search field ----------------------------------------------------------------------
 
     @Test

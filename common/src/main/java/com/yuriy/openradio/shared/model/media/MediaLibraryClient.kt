@@ -29,7 +29,9 @@ interface MediaLibraryClient {
 
     /**
      * Fetches the children of [parentId] and keeps [callback] subscribed to later changes of it.
-     * A [page] above zero fetches only that page and delivers it with `replace == false`.
+     * Every answer to the request, and later changes of the node, go to the [callback] passed with
+     * the latest request for that node, so a caller can tell its requests apart by the callback it
+     * passes. A [page] above zero fetches only that page and delivers it with `replace == false`.
      * A failed fetch reaches [MediaItemsSubscription.onError].
      */
     fun subscribe(parentId: String, callback: MediaItemsSubscription?, page: Int = 0, bundle: Bundle = Bundle())

@@ -223,6 +223,7 @@ class MediaResourcesManager(
             }
             mShownSearch.clear()
             if (mSubscribedParentId == parentId) {
+                mSubscriptionCallback = callback
                 deliver(callback, parentId, fetch(parentId, bundle = bundle), true)
                 return@launch
             }

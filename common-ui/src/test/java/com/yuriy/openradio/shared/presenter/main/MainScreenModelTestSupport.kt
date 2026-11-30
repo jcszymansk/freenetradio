@@ -20,6 +20,7 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import com.yuriy.openradio.shared.model.media.MediaId
 import com.yuriy.openradio.shared.model.media.MediaItemsSubscription
 import com.yuriy.openradio.shared.model.media.MediaLibraryClient
 import com.yuriy.openradio.shared.model.media.MediaResourceManagerListener
@@ -48,6 +49,7 @@ internal class FakeLibraryClient(val listener: MediaResourceManagerListener) : M
     var cleaned = false
     private var mSubscriber: MediaItemsSubscription? = null
     private var mFetcher: MediaItemsSubscription? = null
+    private val mCallbacks = mutableListOf<Pair<Request, MediaItemsSubscription?>>()
 
     override var mediaMetadata: MediaMetadata? = null
     override var currentMediaItem: MediaItem? = null
@@ -55,7 +57,9 @@ internal class FakeLibraryClient(val listener: MediaResourceManagerListener) : M
 
     override fun subscribe(parentId: String, callback: MediaItemsSubscription?, page: Int, bundle: Bundle) {
         mSubscriber = callback
-        subscriptions += Request(parentId, page, AppUtils.getSearchQueryFromBundle(bundle))
+        val request = Request(parentId, page, AppUtils.getSearchQueryFromBundle(bundle))
+        subscriptions += request
+        mCallbacks += request to callback
     }
 
     override fun fetchChildren(parentId: String, callback: MediaItemsSubscription) {
@@ -99,6 +103,24 @@ internal class FakeLibraryClient(val listener: MediaResourceManagerListener) : M
 
     fun answerFetch(parentId: String, children: List<MediaItem>) {
         checkNotNull(mFetcher) { "Nothing fetched" }.onChildrenLoaded(parentId, children, true)
+    }
+
+    /** Answers the latest search for [query] through the callback of that request, as a late fetch does. */
+    fun answerSearch(query: String, children: List<MediaItem>) {
+        val callback = checkNotNull(searchCallback(query)) { "No search for '$query'" }
+        callback.onChildrenLoaded(MediaId.MEDIA_ID_SEARCH_FROM_APP, children, true)
+    }
+
+    /** Fails the latest search for [query] through the callback of that request, as a late fetch does. */
+    fun failSearch(query: String) {
+        val callback = checkNotNull(searchCallback(query)) { "No search for '$query'" }
+        callback.onError(MediaId.MEDIA_ID_SEARCH_FROM_APP)
+    }
+
+    private fun searchCallback(query: String): MediaItemsSubscription? {
+        return mCallbacks.lastOrNull { (request, _) ->
+            request.parentId == MediaId.MEDIA_ID_SEARCH_FROM_APP && request.page == 0 && request.query == query
+        }?.second
     }
 
     fun lastSubscription(): Request = subscriptions.last()
