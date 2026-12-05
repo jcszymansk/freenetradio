@@ -32,11 +32,11 @@ import org.junit.runners.model.RunnerBuilder
  *
  * Nothing in this suite may reach the internet, and most of it cannot know whether it would: the
  * service fetches from Radio Browser on its own schedule, and the validator and the artwork loader
- * go out without asking the connectivity gate. So the promise is made once, here, rather than by
- * every class that might remember to ask. `AndroidJUnitRunner` consults custom builders before its
- * own, so on a networked device every test class is replaced by a runner that fails with the
- * instruction to disable networking, and no test body runs at all. Offline, this builder answers
- * null and the default builders take over as if it did not exist.
+ * go out without asking whether there is a network. So the promise is made once, here, rather
+ * than by every class that might remember to ask. `AndroidJUnitRunner` consults custom builders
+ * before its own, so on a networked device every test class is replaced by a runner that fails
+ * with the instruction to disable networking, and no test body runs at all. Offline, this builder
+ * answers null and the default builders take over as if it did not exist.
  *
  * [OfflineTestRunner] installs it, so it applies however the run was started.
  *

@@ -59,11 +59,12 @@ import org.junit.runner.RunWith
  * [androidx.media3.session.MediaBrowser] and renders nothing; what is asserted here is the mini
  * player, and the heart on the playing station's row.
  *
- * The tap that starts playback cannot be performed offline. `MainScreenModel.open` refuses a row
- * tap without a connection, a station's row like any other, so
- * [theStationRowStartsNothingWithoutANetwork] pins that refusal and [JourneyPlayback] makes the
- * call that tap makes once past the gate, with the item and the node MINE is showing. Everything
- * after the selection is the application's own.
+ * The tap that starts playback works offline. A station's row goes through
+ * `MainScreenModel.open` like every other row, and the model does not ask whether there is a
+ * connection, so [theStationRowStartsTheStationWithoutANetwork] taps the row itself and pins that
+ * a station on the user's own device starts without a network (TASK-049). The other cases select
+ * through [JourneyPlayback], which makes the call that tap makes, with the item and the node MINE
+ * is showing. Everything after the selection is the application's own.
  */
 @UnstableApi
 @RunWith(AndroidJUnit4::class)
@@ -314,15 +315,14 @@ class OfflinePlaybackJourneyTest {
     }
 
     /**
-     * The gate this journey ran into, asserted rather than described.
+     * A station on the user's own device starts from its row without a network (TASK-049).
      *
-     * `MainScreenModel.open` returns before it looks at what was tapped when the connectivity
-     * check says there is no connection, and a station's row goes through it like every other. So
-     * an offline user is shown a station that is on their own device and cannot start it: nothing
-     * plays. TASK-049 owns that gate and carries this case as a criterion.
+     * The row is the screen's own: the tap goes through `MainScreenModel.open` and the
+     * application's playback path, with nothing about the selection done by the test. The mini
+     * player is awaited as well as the player, because what the user sees start is the screen.
      */
     @Test
-    fun theStationRowStartsNothingWithoutANetwork() {
+    fun theStationRowStartsTheStationWithoutANetwork() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val view = MainScreenView(mCompose)
             val navigation = JourneyNavigation(scenario, view)
@@ -331,11 +331,13 @@ class OfflinePlaybackJourneyTest {
 
                 view.tapRow(mStation.id)
 
-                assertNothingStarted(
-                    MiniPlayerView(mCompose),
-                    "Tapping a station's row offline started it. TASK-049 asks for exactly that, " +
-                        "so this assertion is what has to change, not the fix."
+                mProfile.browser.awaitPlaying()
+                assertEquals(
+                    "Tapping the station's row started some other item",
+                    mStation.id,
+                    mProfile.browser.currentMediaId()
                 )
+                MiniPlayerView(mCompose).awaitName(mStation.name)
             } finally {
                 navigation.returnToRoots()
             }
@@ -544,23 +546,6 @@ class OfflinePlaybackJourneyTest {
         }
     }
 
-    /**
-     * Asserts that nothing starts playing and that the mini player does not come up for this
-     * station, and goes on asserting it.
-     *
-     * A single read cannot tell "nothing happened" from "it has not happened yet", and a
-     * selection crosses a coroutine, a browse and a process boundary before it reaches the player.
-     */
-    private fun assertNothingStarted(miniPlayer: MiniPlayerView, reason: String) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(SETTLE_SECONDS)
-        while (System.nanoTime() < deadline) {
-            assertFalse("$reason " + mProfile.browser.currentMediaId(), mProfile.browser.isPlaying())
-            assertNotEquals(reason, mStation.id, mProfile.browser.currentMediaId())
-            assertNotEquals("$reason " + miniPlayer.describe(), mStation.name, miniPlayer.name())
-            Thread.sleep(POLL_MILLIS)
-        }
-    }
-
     private companion object {
 
         /**
@@ -569,8 +554,7 @@ class OfflinePlaybackJourneyTest {
         const val WAV_NAME = "journey-offline-playback.wav"
 
         /**
-         * How long the player and the mini player are watched before "nothing started" is
-         * believed.
+         * How long a paused start is watched before it is believed to stay paused.
          */
         const val SETTLE_SECONDS = 5L
 

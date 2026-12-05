@@ -29,8 +29,9 @@ import org.junit.Assert.assertNotNull
  * Selects [station] on its own rendered row on MINE, and puts the tabs back.
  *
  * The item handed over is the one the service lists under MINE and the parent is MINE's node, so
- * neither argument of the selection is invented here. Offline no row tap gets past the
- * connectivity gate, which is why [JourneyPlayback] makes the call the tap would make.
+ * neither argument of the selection is invented here. [JourneyPlayback] makes the call a tap on
+ * the row makes; [OfflinePlaybackJourneyTest.theStationRowStartsTheStationWithoutANetwork] taps
+ * the row itself.
  */
 @UnstableApi
 internal fun selectTheStationFromMine(

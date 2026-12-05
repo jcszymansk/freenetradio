@@ -29,8 +29,7 @@ import com.yuriy.openradio.testing.withActivity
 /**
  * Moving between the main screen's tabs from a journey, and getting back out afterwards.
  *
- * Tabs are switched by tapping them, as a user does. A search is the one way deeper into a tab
- * that no connectivity gate stands in front of, so it is pushed through the screen's
+ * Tabs are switched by tapping them, as a user does. A search is pushed through the screen's
  * [MainScreenModel] directly, which is what the top bar's search field does when its query is
  * submitted; [SearchJourneyTest] drives the field itself.
  *
@@ -44,12 +43,12 @@ internal class JourneyNavigation(
     private val mView: MainScreenView,
 ) {
 
-    /** Switches to [tab] by tapping it, as a user does; tabs are not gated on the network. */
+    /** Switches to [tab] by tapping it, as a user does. */
     fun selectTab(tab: Tab) {
         mView.selectTab(tab)
     }
 
-    /** Pushes a search for [query] onto the selected tab, the one drill-down that needs no network gate. */
+    /** Pushes a search for [query] onto the selected tab. */
     fun search(query: String) {
         val model = registryModel()
         mScenario.withActivity { model.search(query) }

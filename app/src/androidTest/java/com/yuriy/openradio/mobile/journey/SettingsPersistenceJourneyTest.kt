@@ -54,8 +54,7 @@ import org.junit.runner.RunWith
  * `NetworkSettingsStorage`, the buffering, start playback and user agent screens to
  * `AppPreferencesManager`, and the default country screen to `LocationStorage` by way of the main
  * screen's `CountrySetting`. Nothing on these screens needs a connection, which is why this
- * journey can run beside the others with networking disabled: the connectivity gate of TASK-049
- * sits on the browse list, not on the overflow menu.
+ * journey can run beside the others with networking disabled.
  *
  * Leaving a screen is part of the journey rather than cleanup, because the user agent screen
  * stores what was typed only when it is left, and because the buffering screen stores the four

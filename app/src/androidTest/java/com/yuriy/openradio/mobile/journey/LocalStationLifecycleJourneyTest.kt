@@ -345,10 +345,9 @@ class LocalStationLifecycleJourneyTest {
      * The user's own stations are within reach without a network.
      *
      * `MediaItemLocalsList` reads `DeviceLocalsStorage` and nothing else, so MINE needs no
-     * connection, and it is a tab, which the connectivity gate does not stand in front of: only a
-     * row tap goes through `MainScreenModel.open`. The old screen offered the locals as a row on
-     * the root list and refused to open it offline, which is what TASK-049 was filed for. The tab
-     * is asserted to stand at its root, so MINE's own list is what answered.
+     * connection, and it is a tab, selected without any row tap. The old screen offered the locals
+     * as a row on the root list and refused to open it offline, which is what TASK-049 was filed
+     * for. The tab is asserted to stand at its root, so MINE's own list is what answered.
      */
     @Test
     fun mineOpensWithoutANetwork() {

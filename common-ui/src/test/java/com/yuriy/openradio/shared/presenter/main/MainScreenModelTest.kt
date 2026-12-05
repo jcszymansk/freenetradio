@@ -159,25 +159,16 @@ class MainScreenModelTest {
     }
 
     @Test
-    fun offlineARowTapDoesNothing() {
+    fun aFolderTheServiceCannotAnswerShowsItsErrorWithABackArrow() {
         val m = countriesShown()
-        m.online = false
-        val asked = m.client.subscriptions.size
 
         m.model.open(POLAND)
+        m.client.fail(POLAND)
 
-        assertEquals(asked, m.client.subscriptions.size)
-        assertFalse(m.state.canGoBack)
-    }
-
-    @Test
-    fun offlineTheTabsStillSwitch() {
-        val m = ModelUnderTest().startAndConnect()
-        m.online = false
-
-        m.model.selectTab(Tab.MINE)
-
-        assertEquals(MINE, m.client.lastSubscription().parentId)
+        assertEquals(ListContent.Error, m.state.content)
+        assertEquals("Poland", m.state.title)
+        assertTrue(m.state.canGoBack)
+        assertEquals(POLAND, m.client.lastSubscription().parentId)
     }
 
     @Test

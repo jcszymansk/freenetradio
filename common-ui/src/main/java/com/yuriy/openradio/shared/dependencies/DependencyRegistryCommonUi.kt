@@ -26,7 +26,6 @@ import com.yuriy.openradio.shared.model.logging.LoggingLayerImpl
 import com.yuriy.openradio.shared.model.media.MediaResourcesManager
 import com.yuriy.openradio.shared.model.media.RadioStation
 import com.yuriy.openradio.shared.model.media.RadioStationManagerLayer
-import com.yuriy.openradio.shared.model.net.NetworkLayer
 import com.yuriy.openradio.shared.model.source.SourcesLayer
 import com.yuriy.openradio.shared.model.storage.DeviceLocalsStorage
 import com.yuriy.openradio.shared.model.storage.FavoritesStorage
@@ -71,7 +70,7 @@ import kotlinx.coroutines.SupervisorJob
 import java.util.concurrent.atomic.AtomicBoolean
 
 object DependencyRegistryCommonUi :
-    NetworkLayerDependency, LocationStorageDependency, FavoritesStorageDependency,
+    LocationStorageDependency, FavoritesStorageDependency,
     DeviceLocalsStorageDependency, EqualizerLayerDependency, RadioStationManagerLayerDependency,
     NetworkSettingsStorageDependency, SourcesLayerDependency,
     LatestRadioStationStorageDependency, SleepTimerModelDependency {
@@ -79,7 +78,6 @@ object DependencyRegistryCommonUi :
     private const val MAIN_SCREEN_CLIENT = "MainScreen"
 
     private lateinit var sStorageManagerLayer: StorageManagerLayer
-    private lateinit var sNetworkLayer: NetworkLayer
     private lateinit var sLocationStorage: LocationStorage
     private lateinit var sFavoritesStorage: FavoritesStorage
     private lateinit var sDeviceLocalsStorage: DeviceLocalsStorage
@@ -107,7 +105,6 @@ object DependencyRegistryCommonUi :
         if (sInit.get()) {
             return
         }
-        DependencyRegistryCommon.injectNetworkLayer(this)
         DependencyRegistryCommon.injectLocationStorage(this)
         DependencyRegistryCommon.injectFavoritesStorage(this)
         DependencyRegistryCommon.injectDeviceLocalsStorage(this)
@@ -129,7 +126,6 @@ object DependencyRegistryCommonUi :
         sMainScreenModel = MainScreenModel(
             { listener -> MediaResourcesManager(context, MAIN_SCREEN_CLIENT, listener) },
             sSourcesLayer,
-            { sNetworkLayer.checkConnectivityAndNotify(context) },
             nowPlaying,
             uiScope
         )
@@ -221,10 +217,6 @@ object DependencyRegistryCommonUi :
 
     override fun configureWith(sourcesLayer: SourcesLayer) {
         sSourcesLayer = sourcesLayer
-    }
-
-    override fun configureWith(networkLayer: NetworkLayer) {
-        sNetworkLayer = networkLayer
     }
 
     override fun configureWith(locationStorage: LocationStorage) {
