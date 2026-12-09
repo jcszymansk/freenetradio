@@ -32,7 +32,7 @@ import com.yuriy.openradio.shared.utils.JsonUtils
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import java.util.TreeMap
+import java.util.Locale
 import java.util.TreeSet
 
 /**
@@ -118,10 +118,13 @@ class ParserLayerWebRadioImpl(private val mCountriesCache:Set<Country>) : Parser
             return emptySet()
         }
         val result = TreeSet(Category.BROWSE_ORDER)
-        val tmp = TreeMap<String, Int>()
-        for (i in jsonData.keys()) {
+        // Genres are free text, so spellings that differ only in case are one category. Keep the
+        // station ids per spelling so the group can count distinct stations and pick the spelling
+        // the most stations list.
+        val stationsByGenreAndSpelling = HashMap<String, MutableMap<String, MutableSet<String>>>()
+        for (uuid in jsonData.keys()) {
             val jsonObject = try {
-                jsonData[i] as JSONObject
+                jsonData[uuid] as JSONObject
             } catch (e: Exception) {
                 AppLogger.e("$TAG get categories, data:$data", e)
                 continue
@@ -135,16 +138,22 @@ class ParserLayerWebRadioImpl(private val mCountriesCache:Set<Country>) : Parser
                 }
                 for (j in 0 until genres.length()) {
                     val genre = genres.getString(j)
-                    if (tmp.containsKey(genre)) {
-                        tmp[genre] = tmp[genre]!! + 1
-                    } else {
-                        tmp[genre] = 1
-                    }
+                    stationsByGenreAndSpelling
+                        .getOrPut(foldCase(genre)) { HashMap() }
+                        .getOrPut(genre) { HashSet() }
+                        .add(uuid)
                 }
             }
         }
-        for (entry in tmp.entries) {
-            result.add(Category(entry.key, entry.key, entry.value))
+        for (spellings in stationsByGenreAndSpelling.values) {
+            val stationsCount = spellings.values.flatMapTo(HashSet()) { it }.size
+            // A tie on how many stations list a spelling goes to the spelling that sorts first,
+            // so the choice does not depend on the order the stations arrive in.
+            val representative = spellings.entries
+                .sortedWith(compareByDescending<Map.Entry<String, Set<String>>> { it.value.size }.thenBy { it.key })
+                .first()
+                .key
+            result.add(Category(representative, representative, stationsCount))
         }
         return result
     }
@@ -227,12 +236,16 @@ class ParserLayerWebRadioImpl(private val mCountriesCache:Set<Country>) : Parser
         }
         for (j in 0 until genres.length()) {
             val genre = genres.getString(j)
-            if (genre != categoryId) {
+            if (foldCase(genre) != foldCase(categoryId)) {
                 continue
             }
             return getRadioStation(jsonObject, uuid)
         }
         return RadioStation.INVALID_INSTANCE
+    }
+
+    private fun foldCase(genre: String): String {
+        return genre.lowercase(Locale.ROOT)
     }
 
     private fun getRadioStationByCountry(uuid: String, jsonObject: JSONObject, countryName: String): RadioStation {

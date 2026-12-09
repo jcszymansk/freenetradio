@@ -231,12 +231,11 @@ class ParserLayerMappingTest {
         val radioBrowserCategories = ParserLayerRadioBrowserImpl(FilterImpl()).getAllCategories(
             """
             [{"name":"rock","stationcount":2},{"name":"jazz","stationcount":2},
-             {"name":"pop","stationcount":5},{"name":"blues","stationcount":2},
-             {"name":"Rock","stationcount":2}]
+             {"name":"pop","stationcount":5},{"name":"blues","stationcount":2}]
             """.trimIndent()
         )
         assertEquals(
-            listOf("pop", "blues", "jazz", "Rock", "rock"),
+            listOf("pop", "blues", "jazz", "rock"),
             radioBrowserCategories.map { it.id }
         )
 
@@ -267,6 +266,89 @@ class ParserLayerMappingTest {
 
         assertEquals(listOf("jazz", "rock"), categories.map { it.id })
         assertEquals(listOf(3, 2), categories.map { it.stationsCount })
+    }
+
+    /**
+     * The server stores tags lowercase and `bytag` matches case sensitively, so a category id that
+     * is not lowercase would not list the stations filed under the tag. The first spelling wins the
+     * id and the count, whatever the later spelling says.
+     */
+    @Test
+    fun aRadioBrowserCategoryDifferingOnlyInCaseIsListedOnceUnderTheLowercaseId() {
+        val categories = ParserLayerRadioBrowserImpl(FilterImpl()).getAllCategories(
+            """
+            [{"name":"Rock","stationcount":9},{"name":"jazz","stationcount":3},
+             {"name":"rock","stationcount":2}]
+            """.trimIndent()
+        )
+
+        assertEquals(listOf("rock", "jazz"), categories.map { it.id })
+        assertEquals(listOf(9, 3), categories.map { it.stationsCount })
+        assertEquals("Rock", categories.first().title)
+    }
+
+    @Test
+    fun webRadioCategoriesDifferingOnlyInCaseAreListedOnce() {
+        val categories = ParserLayerWebRadioImpl(emptySet()).getAllCategories(
+            """
+            {"a":{"Genre":["Rock"]},"b":{"Genre":["rock"]},
+             "c":{"Genre":["rock","Jazz"]},"d":{"Genre":["Rock","rock"]}}
+            """.trimIndent()
+        ).toList()
+
+        assertEquals(2, categories.size)
+        assertEquals("rock", categories[0].id)
+        assertEquals("rock", categories[0].title)
+        assertEquals(4, categories[0].stationsCount)
+        assertEquals("Jazz", categories[1].id)
+        assertEquals("Jazz", categories[1].title)
+        assertEquals(1, categories[1].stationsCount)
+    }
+
+    @Test
+    fun webRadioMergedCategoryTakesTheFirstSpellingOnATie() {
+        val categories = ParserLayerWebRadioImpl(emptySet()).getAllCategories(
+            """{"a":{"Genre":["rock"]},"b":{"Genre":["Rock"]}}"""
+        ).toList()
+
+        assertEquals(1, categories.size)
+        assertEquals("Rock", categories[0].id)
+        assertEquals("Rock", categories[0].title)
+        assertEquals(2, categories[0].stationsCount)
+    }
+
+    @Test
+    fun aWebRadioStationListingAGenreTwiceIsCountedOnce() {
+        val categories = ParserLayerWebRadioImpl(emptySet()).getAllCategories(
+            """{"a":{"Genre":["Rock","Rock"]},"b":{"Genre":["Jazz"]}}"""
+        )
+
+        val rock = categories.single { it.id == "Rock" }
+        assertEquals(1, rock.stationsCount)
+    }
+
+    @Test
+    fun webRadioCategoryListsStationsUnderEverySpelling() {
+        val data = """
+            {
+              "upper": {"Genre": ["Rock"], "Name": "Upper", "StreamUri": "https://radio.example/upper"},
+              "lower": {"Genre": ["rock"], "Name": "Lower", "StreamUri": "https://radio.example/lower"},
+              "shout": {"Genre": ["ROCK"], "Name": "Shout", "StreamUri": "https://radio.example/shout"},
+              "jazz": {"Genre": ["Jazz"], "Name": "Jazz", "StreamUri": "https://radio.example/jazz"}
+            }
+        """.trimIndent()
+        val parser = ParserLayerWebRadioImpl(emptySet())
+
+        for (categoryId in listOf("rock", "Rock")) {
+            val uri = Uri.parse("https://example.com?${UrlLayerWebRadioImpl.KEY_CATEGORY_ID}$categoryId")
+            assertEquals(
+                categoryId,
+                setOf("upper", "lower", "shout"),
+                parser.getRadioStations(data, MediaIdBuilderDefault(), uri)
+                    .map { it.id }
+                    .toSet()
+            )
+        }
     }
 
     /**
