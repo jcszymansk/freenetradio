@@ -33,16 +33,25 @@ import com.yuriy.openradio.shared.model.media.BrowseTree
  * spends the retries passes a short one instead of waiting out the minutes the service's takes.
  * @param listener What the service would hear from the player.
  * @param isPlaybackBlocked What the service's mobile-network policy answers.
+ * @param otherAppAudio Whether an app other than this one plays audio now; by default none does,
+ * so the instrumented tests do not depend on what the emulator is playing.
  */
 @UnstableApi
 internal fun newOpenRadioPlayer(
     context: Context,
     retrySchedule: StreamRetrySchedule = StreamRetrySchedule(),
     listener: OpenRadioPlayer.Listener = IgnoringListener(),
-    isPlaybackBlocked: () -> Boolean = { false }
+    isPlaybackBlocked: () -> Boolean = { false },
+    otherAppAudio: OtherAppAudio = OtherAppAudio { false }
 ): OpenRadioPlayer {
     return OpenRadioPlayer(
-        context, listener, InertEqualizerLayer(), BrowseTree(), isPlaybackBlocked, retrySchedule
+        context,
+        listener,
+        InertEqualizerLayer(),
+        BrowseTree(),
+        isPlaybackBlocked,
+        otherAppAudio,
+        retrySchedule
     )
 }
 

@@ -77,6 +77,8 @@ import kotlin.math.min
  * @param mListener Listener for the wrapper's events.
  * @param mIsPlaybackBlocked Whether the mobile-network policy forbids playback now, the check every
  * play request goes through. Asked on the main thread.
+ * @param mOtherAppAudio Whether an app other than this one plays audio now, asked before an
+ * automatic resume gives the station its audio focus back.
  * @param mStreamRetrySchedule When to try again a stream ExoPlayer gave up for a lost network, and
  * when to give the station up instead.
  */
@@ -87,6 +89,7 @@ class OpenRadioPlayer(
     private val mEqualizerLayer: EqualizerLayer,
     private val mBrowseTree: BrowseTree,
     private val mIsPlaybackBlocked: () -> Boolean,
+    private val mOtherAppAudio: OtherAppAudio,
     private val mStreamRetrySchedule: StreamRetrySchedule = StreamRetrySchedule()
 ) : Player {
     /**
@@ -141,6 +144,11 @@ class OpenRadioPlayer(
      * Decides what every playback error means for the stream being played.
      */
     private val mErrorClassifier = PlaybackErrorClassifier()
+
+    /**
+     * Whether an automatic resume may start playback while another app plays audio.
+     */
+    private val mAutomaticResume = AutomaticResume(mOtherAppAudio)
 
     /**
      * Whether a regained network should restart the stream. The player, its listener and the
@@ -912,6 +920,30 @@ class OpenRadioPlayer(
     }
 
     /**
+     * The reconnect's question: whether it may resume the station the network stopped, ending
+     * recovery when another app plays audio instead. Ending recovery is the answer's side effect,
+     * so only a reconnect calls it.
+     *
+     * @return Whether the caller should resume the station now.
+     */
+    fun claimReconnectResume(): Boolean {
+        return when (mAutomaticResume.onReconnect(mNetworkRecovery)) {
+            ReconnectDecision.NOTHING_TO_RESUME -> false
+            ReconnectDecision.YIELD_TO_OTHER_APP -> {
+                AppLogger.i("$TAG another app is playing audio, leave the station stopped")
+                updateNetworkRecovery(mNetworkRecovery.onStopRequested(), "another app playing")
+                if (mPlayer.playbackState != Player.STATE_IDLE) {
+                    // A retry still buffering would otherwise start over the other app.
+                    mPlayer.stop()
+                }
+                false
+            }
+
+            ReconnectDecision.RESUME -> true
+        }
+    }
+
+    /**
      * Keeps the queue before a change that may empty it, so that [getResumption] can still offer
      * it once the change has. An empty queue leaves the one kept earlier in place.
      */
@@ -933,6 +965,9 @@ class OpenRadioPlayer(
      * service pauses the station when the network monitor reports a blocked network, but that
      * report may come after the retry, or not at all when the default network changes without
      * the event the monitor listens for (fnr-7shj).
+     *
+     * A retry that finds another app playing audio gives the station up instead of preparing the
+     * stream over the app's audio.
      */
     private fun scheduleStreamRetry(delayMs: Long) {
         cancelStreamRetry("a new retry")
@@ -940,19 +975,29 @@ class OpenRadioPlayer(
         mStreamRetry = mUiScope.launch {
             delay(delayMs)
             mStreamRetry = NO_STREAM_RETRY
-            if (mNetworkRecovery != NetworkRecovery.AWAITING_NETWORK
-                || mPlayer.playbackState != Player.STATE_IDLE
-            ) {
-                AppLogger.d("$TAG stream retry not needed, recovery $mNetworkRecovery")
-                return@launch
+            val decision = mAutomaticResume.onStreamRetryDue(
+                mNetworkRecovery, mPlayer.playbackState, mIsPlaybackBlocked
+            )
+            when (decision) {
+                StreamRetryDecision.NOT_NEEDED -> {
+                    AppLogger.d("$TAG stream retry not needed, recovery $mNetworkRecovery")
+                }
+
+                StreamRetryDecision.BLOCKED_BY_POLICY -> {
+                    AppLogger.i("$TAG stream retry blocked by the mobile network policy")
+                    mListener.onStreamRetryBlocked()
+                }
+
+                StreamRetryDecision.RETRY -> {
+                    AppLogger.i("$TAG retry the stream the network stopped")
+                    mPlayer.prepare()
+                }
+
+                StreamRetryDecision.YIELD_TO_OTHER_APP -> {
+                    AppLogger.i("$TAG another app is playing audio, give the stream retry up")
+                    updateNetworkRecovery(mNetworkRecovery.onStopRequested(), "another app playing")
+                }
             }
-            if (mIsPlaybackBlocked()) {
-                AppLogger.i("$TAG stream retry blocked by the mobile network policy")
-                mListener.onStreamRetryBlocked()
-                return@launch
-            }
-            AppLogger.i("$TAG retry the stream the network stopped")
-            mPlayer.prepare()
         }
     }
 
@@ -1069,9 +1114,10 @@ class OpenRadioPlayer(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (playWhenReady) {
-                updateNetworkRecovery(mNetworkRecovery.onPlayRequested(), "play requested")
-            }
+            updateNetworkRecovery(
+                mNetworkRecovery.onPlayWhenReadyChanged(playWhenReady, reason),
+                "playWhenReady $playWhenReady, reason $reason"
+            )
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {

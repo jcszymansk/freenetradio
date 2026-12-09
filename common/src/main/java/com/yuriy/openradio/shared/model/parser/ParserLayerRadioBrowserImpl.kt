@@ -120,7 +120,9 @@ class ParserLayerRadioBrowserImpl(private val mFilter: Filter) : ParserLayer {
                 continue
             }
             if (jsonObject.has(KEY_NAME)) {
-                val id = jsonObject.getString(KEY_NAME)
+                // The server stores tags lowercase and bytag matches case sensitively, so only the
+                // lowercase spelling is both what is stored and what lists the tag's stations.
+                val id = jsonObject.getString(KEY_NAME).lowercase(Locale.ROOT)
                 // Zero would label a real category "0 stations" and sort it last, so an unreadable
                 // count drops the row, as an unreadable element does.
                 val stationsCount = try {
