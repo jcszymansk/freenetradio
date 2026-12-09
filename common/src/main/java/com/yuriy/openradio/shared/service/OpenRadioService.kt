@@ -62,6 +62,7 @@ import com.yuriy.openradio.shared.model.storage.AppPreferencesManager
 import com.yuriy.openradio.shared.model.storage.images.ArtworkGrants
 import com.yuriy.openradio.shared.model.timer.SleepTimerListener
 import com.yuriy.openradio.shared.service.location.Country
+import com.yuriy.openradio.shared.service.player.AudioManagerOtherAppAudio
 import com.yuriy.openradio.shared.service.player.OpenRadioPlayer
 import com.yuriy.openradio.shared.utils.AppLogger
 import com.yuriy.openradio.shared.utils.AppUtils
@@ -99,7 +100,8 @@ class OpenRadioService : MediaLibraryService() {
             PlayerListener(),
             mPresenter.getEqualizerLayer(),
             mBrowseTree,
-            { mPresenter.isPlaybackBlockedByMobileNetwork() }
+            { mPresenter.isPlaybackBlockedByMobileNetwork() },
+            AudioManagerOtherAppAudio(applicationContext)
         )
     }
 
@@ -636,13 +638,14 @@ class OpenRadioService : MediaLibraryService() {
 
     /**
      * Resumes the station the network stopped, if it stopped one, once a network it may use is
-     * there: a connection that is not blocked, or the mobile one the user has just allowed. The
-     * decision runs on the same main-thread queue as [handleMobileNetworkBlocked]'s pause, so a
-     * usable network reported right after a blocked one sees the station that pause stopped.
+     * there: a connection that is not blocked, or the mobile one the user has just allowed. A
+     * station yields to another app playing audio, which keeps the station stopped. The decision
+     * runs on the same main-thread queue as [handleMobileNetworkBlocked]'s pause, so a usable
+     * network reported right after a blocked one sees the station that pause stopped.
      */
     private fun resumeStationTheNetworkStopped() {
         mUiScope.launch {
-            if (mPlayer.resumesOnReconnect().not()) {
+            if (mPlayer.claimReconnectResume().not()) {
                 AppLogger.d("$TAG network usable, nothing to resume")
                 return@launch
             }

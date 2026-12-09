@@ -49,7 +49,8 @@ import androidx.media3.common.Player
  * The policy pauses the player itself, so while it holds the station paused, play is not
  * requested because of the policy and not because of the user. The policy also stops the player,
  * so the stream neither becomes ready nor fails until someone prepares it again; whoever does
- * has taken the station over, and a ready stream or a network failure after that is theirs.
+ * has taken the station over, and a ready stream or a network failure after that is theirs. A
+ * permanent loss of the audio focus counts as a stop, and a transient one is no event here.
  *
  * The service stops the player too, when it could not read a station's stream, while it finds
  * the one to play in its place: a playlist the station url names, or the next stream that
@@ -124,6 +125,30 @@ enum class NetworkRecovery {
      */
     fun onStopRequested(): NetworkRecovery {
         return IDLE
+    }
+
+    /**
+     * The player changed playWhenReady itself.
+     *
+     * A permanent loss of the audio focus means the user started another app, which a reconnect
+     * must respect as it respects a stop. A transient loss never changes playWhenReady, and the
+     * player's own pause, stop and setPlayWhenReady(false) already end recovery, so any other
+     * reason leaves the state as it was.
+     *
+     * @param playWhenReady The player's new playWhenReady.
+     * @param reason The [Player.PlayWhenReadyChangeReason] the player reported.
+     */
+    fun onPlayWhenReadyChanged(
+        playWhenReady: Boolean,
+        @Player.PlayWhenReadyChangeReason reason: Int
+    ): NetworkRecovery {
+        if (playWhenReady) {
+            return onPlayRequested()
+        }
+        if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) {
+            return onStopRequested()
+        }
+        return this
     }
 
     companion object {

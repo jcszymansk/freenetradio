@@ -233,14 +233,73 @@ class NetworkRecoveryTest {
     }
 
     @Test
+    fun permanentFocusLossWhileAwaitingTheNetworkEndsRecovery() {
+        val recovery = NetworkRecovery.AWAITING_NETWORK.onPlayWhenReadyChanged(
+            false, Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+        )
+
+        assertEquals(NetworkRecovery.IDLE, recovery)
+        assertFalse(recovery.resumesOnReconnect)
+    }
+
+    @Test
+    fun permanentFocusLossWhilePausedByThePolicyEndsRecovery() {
+        val recovery = NetworkRecovery.PAUSED_BY_NETWORK_POLICY.onPlayWhenReadyChanged(
+            false, Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+        )
+
+        assertEquals(NetworkRecovery.IDLE, recovery)
+        assertFalse(recovery.resumesOnReconnect)
+    }
+
+    @Test
+    fun playWhenReadyOffForAnotherReasonKeepsTheState() {
+        val reasons = listOf(
+            Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+            Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY,
+            Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE,
+            Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM,
+            Player.PLAY_WHEN_READY_CHANGE_REASON_SUPPRESSED_TOO_LONG,
+        )
+
+        for (state in NetworkRecovery.entries) {
+            for (reason in reasons) {
+                assertEquals(
+                    "from $state for reason $reason",
+                    state,
+                    state.onPlayWhenReadyChanged(false, reason)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun playWhenReadyOnIsAPlayRequest() {
+        val reasons = listOf(
+            Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+            Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS,
+        )
+
+        for (state in NetworkRecovery.entries) {
+            for (reason in reasons) {
+                assertEquals(
+                    "from $state for reason $reason",
+                    state.onPlayRequested(),
+                    state.onPlayWhenReadyChanged(true, reason)
+                )
+            }
+        }
+    }
+
+    @Test
     fun everyStateFollowsTheTransitionTable() {
         val idle = NetworkRecovery.IDLE
         val awaiting = NetworkRecovery.AWAITING_NETWORK
         val policy = NetworkRecovery.PAUSED_BY_NETWORK_POLICY
         val expected = mapOf(
-            idle to listOf(awaiting, idle, policy, idle, idle, idle, idle),
-            awaiting to listOf(awaiting, idle, policy, awaiting, awaiting, idle, idle),
-            policy to listOf(awaiting, idle, policy, policy, idle, idle, idle),
+            idle to listOf(awaiting, idle, policy, idle, idle, idle, idle, idle),
+            awaiting to listOf(awaiting, idle, policy, awaiting, awaiting, idle, idle, idle),
+            policy to listOf(awaiting, idle, policy, policy, idle, idle, idle, idle),
         )
 
         assertEquals(NetworkRecovery.entries.toSet(), expected.keys)
@@ -253,6 +312,9 @@ class NetworkRecoveryTest {
                 state.onPlayRequested(),
                 state.onPlaybackReady(),
                 state.onStopRequested(),
+                state.onPlayWhenReadyChanged(
+                    false, Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+                ),
             )
             assertEquals("transitions from $state", next, actual)
             assertEquals("resume from $state", state != idle, state.resumesOnReconnect)

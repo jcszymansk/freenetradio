@@ -140,6 +140,7 @@ com/yuriy/openradio/shared/service/player/PlaybackErrorClassifier	com.yuriy.open
 com/yuriy/openradio/shared/service/player/NetworkRecovery	com.yuriy.openradio.shared.service.player.NetworkRecoveryTest	:common
 com/yuriy/openradio/shared/service/player/StreamRetrySchedule	com.yuriy.openradio.shared.service.player.StreamRetryScheduleTest	:common
 com/yuriy/openradio/shared/service/player/AudioOffloadLog	com.yuriy.openradio.shared.service.player.AudioOffloadLogTest	:common
+com/yuriy/openradio/shared/service/player/AutomaticResume	com.yuriy.openradio.shared.service.player.AutomaticResumeTest	:common
 com/yuriy/openradio/shared/utils/GatedInputStream	com.yuriy.openradio.shared.utils.GatedInputStreamTest	:common
 com/yuriy/openradio/shared/utils/NetworkPermit	com.yuriy.openradio.shared.utils.NetworkPermitTest	:common
 com/yuriy/openradio/shared/utils/JsonUtils	com.yuriy.openradio.shared.utils.JsonUtilsTest	:common
@@ -188,6 +189,7 @@ com/yuriy/openradio/shared/service/OpenRadioStore	EXCLUDED	rule 2: its branches 
 com/yuriy/openradio/shared/service/player/ExoPlayerUtils	EXCLUDED	rule 3: it builds ExoPlayer renderers, data sources and an on-device cache.
 com/yuriy/openradio/shared/service/player/OpenRadioPlayer	EXCLUDED	rule 3: it wraps ExoPlayer and answers from its state.
 com/yuriy/openradio/shared/service/player/OpenRadioPlayer$ComponentListener	EXCLUDED	rule 3: it is the ExoPlayer Player.Listener and reads string resources; its metadata title extraction is an extraction candidate.
+com/yuriy/openradio/shared/service/player/AudioManagerOtherAppAudio	EXCLUDED	rule 3: it asks the AudioManager whether music is playing.
 com/yuriy/openradio/shared/utils/AppUtils	EXCLUDED	rule 3: most of it asks PackageManager, Build and display metrics; its few pure helpers are extraction candidates.
 com/yuriy/openradio/shared/utils/ImageFilePath	EXCLUDED	rule 3: it resolves paths through ContentResolver and DocumentsContract.
 com/yuriy/openradio/shared/utils/IntentUtils	EXCLUDED	rule 3: it builds intents and starts activities.
